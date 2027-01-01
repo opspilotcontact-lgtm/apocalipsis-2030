@@ -73,6 +73,7 @@ b,h1,h2,h3{font-weight:800}
 .stick{position:absolute;left:4vw;bottom:5vh;width:132px;height:132px;border-radius:50%;background:rgba(255,244,224,.20);border:3px solid rgba(255,244,224,.6)}.stick i{position:absolute;inset:30%;border-radius:50%;background:var(--crema)}
 .tb{position:absolute;display:flex;gap:8px}.tb button{min-width:58px;height:58px;padding:0 8px;border-radius:50px;background:rgba(15,47,58,.66);color:var(--crema);font:700 14px Jost;text-align:center;border:2px solid rgba(255,244,224,.55)}.tb button.on{background:var(--oro);color:var(--tinta)}.tb .g{min-width:76px;height:76px}.tb .rojo{background:rgba(201,60,27,.85)}
 .tb.der{right:3vw;bottom:5vh;flex-wrap:wrap-reverse;width:250px;justify-content:flex-end}.tb.arr{right:3vw;top:3vh}.tb.arr button{height:44px}.tb.izq{left:calc(4vw + 148px);bottom:5vh}
-body.tactil #radio{bottom:auto;top:12vh}body.tactil .tec{display:none}
+body.tactil #radio{bottom:auto;top:12vh}body.tactil #tuto{top:60vh}body.rampa .tb button:not([data-b=r2]):not([data-b=menu]){display:none}
+@media(orientation:portrait){body.tactil #radio{top:132px}body.tactil #tuto{top:52vh}.tb.der{width:226px}.tb.izq{left:4vw;bottom:calc(5vh + 146px)}}body.tactil .tec{display:none}
 @media (max-aspect-ratio:1/1){:root{--u:1.9vw}.taller{left:2vw;right:2vw;width:auto;top:38vh}.pest{overflow-x:auto}.placa{max-width:90vw}.lado{display:none}.cifras{grid-template-columns:repeat(2,1fr)}.titulo h1{font-size:19vw}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}

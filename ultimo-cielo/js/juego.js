@@ -175,7 +175,7 @@ function paso(dt) {
     case 'titulo': { ang += dt * 0.035; camara(t1.set(Math.cos(ang) * 74, 24 + Math.sin(ang * 0.7) * 8, Math.sin(ang) * 74).add(n.p).clone(), t2.copy(n.p).add(t3.set(0, 12, 0)).clone(), 1.6, dt); fov = 54; break; }
     case 'taller': orbita(dt, n.b.alas.sup > 1.5 ? 27 : 22, 6.5); break; case 'rampa': pasoRampa(dt); break; case 'vuelo': vuela(dt); if (G.estado === 'vuelo') camaraVuelo(dt); break; case 'aterriza': pasoPista(dt); break; case 'parada': case 'fin': orbita(dt, 25, 7); break; case 'foto': pasoFoto(dt); dv = dt * 0.05; break; case 'cae': case 'flota': pasoFin(dt); break; case 'pausa': dv = 0; break; }
   else if (G.estado === 'quieto') orbita(dt, 25, 7);
-  ensena(); document.body.classList.toggle('foto', G.estado === 'foto'); if (G.estado !== 'foto') pasoRadio(dt);
+  ensena(); document.body.classList.toggle('foto', G.estado === 'foto'); document.body.classList.toggle('rampa', G.estado === 'rampa'); if (G.estado !== 'foto') pasoRadio(dt);
   // nave y efectos
   const g = G.modelo.g; if (G.estado !== 'cae') g.visible = true; g.position.copy(n.p); g.quaternion.copy(n.q); G.modelo.pon(G.t, dt, { gas: G.estado === 'vuelo' ? Math.max(E.gas, E.palanca) : G.estado === 'rampa' ? 0.3 + ten * 0.7 : 0.12, emp: G.estado === 'vuelo' ? n.emp : 0, turbo: n.enTurbo && G.estado === 'vuelo', aire: acota(n.v.length() / 100, 0, 1.5), impulso: G.estado === 'vuelo' ? n.impulso : 0, quieta: G.estado !== 'vuelo' && !!n.b.lanzadera.t });
   const env = n.b.alas.sup > 1.5 ? 9.2 : n.b.alas.giro > 1.1 ? 4.5 : 5.6; pt.forEach((p, i) => p.set(i ? env : -env, 0.8, 0).applyQuaternion(n.q).add(n.p)); G.fx.paso(dv, pt, G.estado === 'vuelo' ? acota((n.v.length() - 60) / 160 + Math.abs(E.x) * 0.3 + (n.roll > 0 ? 0.6 : 0), 0, 1) : 0);

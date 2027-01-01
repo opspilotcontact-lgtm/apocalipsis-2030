@@ -70,6 +70,7 @@ node pruebas/partida.cjs capturas pruebas/guion1.cjs   # primer vuelo
 node pruebas/partida.cjs capturas pruebas/guion2.cjs   # un piloto juega la campaña de la Tierra
 UNI=11 DESDE=3 node pruebas/partida.cjs capturas pruebas/guion3.cjs   # mundos lejanos
 node pruebas/partida.cjs capturas pruebas/guion6.cjs   # gana los siete minijuegos
+node pruebas/movil.cjs capturas v                      # móvil con toques (v vertical, h horizontal)
 node pruebas/deck.cjs                                  # versión de Deck con un mando simulado
 ```
 

@@ -6,7 +6,7 @@ import { LUGARES } from './lugares.js';
 import { acota, paso01, mezcla } from './ruido.js';
 
 const CREMA = '#fff4e0', TINTA = '#0f2f3a', ROJO = '#f0532d', TURQ = '#58d8c6', ORO = '#ffcf74', VIO = '#c79bff', TAU = Math.PI * 2;
-const cv = document.getElementById('hud'), c = cv.getContext('2d'); let W = 1280, H = 800, e = 1;
+const cv = document.getElementById('hud'), c = cv.getContext('2d'); let W = 1280, H = 800, e = 1, tac = false; // tac: con botones táctiles, los instrumentos suben
 export function medidaHud(w, h, d) { cv.width = w * d; cv.height = h * d; e = Math.min(w / 1280, h / 800) * d; if (w < h) e = w / 820 * d; W = cv.width / e; H = cv.height / e; }
 const sombra = () => { c.shadowColor = 'rgba(8,34,46,.75)'; c.shadowBlur = 5 * e; c.shadowOffsetY = 1.5 * e; }, nada = () => { c.shadowColor = 'transparent'; };
 const txt = (s, x, y, t = 20, col = CREMA, p = 700, al = 'left') => { c.fillStyle = col; c.font = `${p} ${t}px Jost`; c.textAlign = al; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); };
@@ -24,7 +24,7 @@ function aPantalla(p, cam, borde = 70) {
 const dist = d => d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`;
 const COLS = ['#8fd3e8', '#5b9fdc', '#3f6fc0', '#2b3f86'];
 export function pintaHud(o) {
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(e, 0, 0, e, 0, 0); c.lineCap = c.lineJoin = 'round'; const { n, t, cam } = o;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(e, 0, 0, e, 0, 0); c.lineCap = c.lineJoin = 'round'; const { n, t, cam } = o; tac = document.body.classList.contains('tactil');
   if (o.foto) return pintaFoto(o);
   sombra();
   // — Marcadores del mundo
@@ -36,33 +36,33 @@ export function pintaHud(o) {
   if (o.gancho) { const q = aPantalla(o.gancho.p, cam); if (!q.fuera) { const r = o.gancho.on ? 16 : 22 + Math.sin(t * 8) * 2; for (let k = 0; k < 3; k++) arco(q.x, q.y, r, k * TAU / 3 + t * 1.5, k * TAU / 3 + t * 1.5 + 1.3, o.gancho.on ? ORO : CREMA, 3.5); if (!o.gancho.on && o.gancho.txt) txt(o.gancho.txt, q.x, q.y + 46, 16, CREMA, 700, 'center'); } }
   altimetro(o);
   // — Combustible, turbo y casco: un solo reloj
-  { const x = 128, y = H - 122, R = 62, a0 = Math.PI * 0.75, L = Math.PI * 1.5, lit = n.litros / n.b.deposito.litros; nada(); c.globalAlpha = 0.82; c.beginPath(); c.arc(x, y, R + 22, 0, TAU); c.fillStyle = TINTA; c.fill(); c.globalAlpha = 1;
+  { const x = 128, y = tac ? 130 : H - 122, R = 62, a0 = Math.PI * 0.75, L = Math.PI * 1.5, lit = n.litros / n.b.deposito.litros; nada(); c.globalAlpha = 0.82; c.beginPath(); c.arc(x, y, R + 22, 0, TAU); c.fillStyle = TINTA; c.fill(); c.globalAlpha = 1;
     arco(x, y, R + 9, a0, a0 + L, 'rgba(255,244,224,.16)', 11); if (n.turbo > 0.005) arco(x, y, R + 9, a0, a0 + L * n.turbo, n.enTurbo ? '#b9fff2' : TURQ, 11); if (o.raspa > 0.05) arco(x, y, R + 19, a0, a0 + L, `rgba(255,207,116,${o.raspa})`, 3);
     for (let i = 0; i <= 8; i++) { const a = a0 + L * i / 8; c.beginPath(); c.moveTo(x + Math.cos(a) * (R - 6), y + Math.sin(a) * (R - 6)); c.lineTo(x + Math.cos(a) * (R - (i % 4 ? 11 : 17)), y + Math.sin(a) * (R - (i % 4 ? 11 : 17))); c.strokeStyle = i === 0 ? ROJO : CREMA; c.lineWidth = 3; c.stroke(); }
     const a = a0 + L * lit, baja = lit < 0.18 && Math.sin(t * 9) > 0; c.beginPath(); c.moveTo(x - Math.cos(a) * 9, y - Math.sin(a) * 9); c.lineTo(x + Math.cos(a) * (R - 16), y + Math.sin(a) * (R - 16)); c.strokeStyle = baja ? ORO : ROJO; c.lineWidth = 5; c.stroke(); c.beginPath(); c.arc(x, y, 7, 0, TAU); c.fillStyle = CREMA; c.fill();
     txt(lit < 0.18 ? 'SECO' : 'DEPÓSITO', x, y + 32, 12, baja ? ORO : CREMA, 700, 'center'); txt('TURBO', x, y + R + 16, 13, TURQ, 800, 'center');
     const hx = x + 104; for (let i = 0; i < 5; i++) { const k = n.casco / 20 - i; rec(hx, y + 34 - i * 19, 30, 13, 4, 'rgba(15,47,58,.75)'); if (k > 0) rec(hx, y + 34 - i * 19, 30 * Math.min(1, k), 13, 4, n.casco < 40 ? ROJO : CREMA); } sombra(); txt('CASCO', hx + 15, y + 68, 13, CREMA, 700, 'center'); }
   // — Altura y velocidad
-  { const x = W - 44, y = H - 62, K = km(n.p.y); txt(K < 10 ? K.toFixed(1).replace('.', ',') : Math.round(K), x - 42, y, 74, CREMA, 800, 'right'); txt('km', x, y, 26, CREMA, 700, 'right'); txt(`${Math.round(n.v.length() * 3.6)} km/h`, x, y + 32, 22, CREMA, 600, 'right'); if (o.palanca > 0.02) { rec(x - 190, y + 17, 64, 9, 5, 'rgba(15,47,58,.7)'); rec(x - 190, y + 17, 64 * o.palanca, 9, 5, ORO); }
+  { const x = tac ? 480 : W - 44, y = tac ? W < H ? 212 : 190 : H - 62, K = km(n.p.y); txt(K < 10 ? K.toFixed(1).replace('.', ',') : Math.round(K), x - 42, y, 74, CREMA, 800, 'right'); txt('km', x, y, 26, CREMA, 700, 'right'); txt(`${Math.round(n.v.length() * 3.6)} km/h`, x, y + 32, 22, CREMA, 600, 'right'); if (o.palanca > 0.02) { rec(x - 190, y + 17, 64, 9, 5, 'rgba(15,47,58,.7)'); rec(x - 190, y + 17, 64 * o.palanca, 9, 5, ORO); }
     if (n.aire < 0.98) { const r = 24; arco(x - 24, y - 110, r, 0, TAU, 'rgba(15,47,58,.7)', 8); arco(x - 24, y - 110, r, -Math.PI / 2, -Math.PI / 2 + TAU * n.aire, n.aire < 0.4 ? ROJO : '#9fe3ff', 8); txt('O₂', x - 24, y - 103, 18, CREMA, 800, 'center'); txt(n.aire < 0.5 ? 'Baja: no hay aire' : 'Poco aire', x - 62, y - 103, 19, CREMA, 700, 'right'); } }
   // — Racha
   if (o.racha.bote > 0.5) { const r = o.racha, x = W / 2, y = 62, s = 1 + paso01(0.25, 0, r.golpe) * 0.25; c.save(); c.translate(x, y); c.scale(s, s); txt(`${Math.round(r.bote)}`, -6, 0, 42, CREMA, 800, 'right'); txt(`×${r.mult.toFixed(1).replace('.0', '').replace('.', ',')}`, 8, 0, 42, r.mult >= 5 ? ORO : TURQ, 900); c.restore(); rec(x - 90, y + 12, 180, 7, 4, 'rgba(15,47,58,.55)'); rec(x - 90, y + 12, 180 * acota(r.t / r.T, 0, 1), 7, 4, r.mult >= 5 ? ORO : TURQ); r.gestos.forEach((g, i) => { c.globalAlpha = acota(g.t, 0, 1); txt(g.txt, x, y + 46 + i * 24, 20, CREMA, 700, 'center'); }); c.globalAlpha = 1; }
   // — Peticiones de botón
   if (o.accion) { c.font = '700 24px Jost'; const w = c.measureText(o.accion).width + 84, x = W / 2 - w / 2, y = H * 0.70; nada(); rec(x, y, w, 50, 25, CREMA); rec(x + 8, y + 8, 46, 34, 17, TINTA); txt(o.boton, x + 31, y + 33, o.boton.length > 2 ? 14 : 21, CREMA, 800, 'center'); txt(o.accion, x + 66, y + 33, 24, TINTA, 700); sombra(); }
   if (o.tension !== null && o.tension !== undefined) rampa(o);
-  if (o.pulsoT > 0) arco(W - 66, 128, 19, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - o.pulsoT), TURQ, 5);
-  o.mats.forEach((m, i) => { if (!m) return; const x = W - 48 - i * 78; rombo(x - 30, 58, 9, MATERIALES[i].c); txt(m, x - 14, 66, 23, CREMA, 800); });
+  if (o.pulsoT > 0) arco(W - 66, tac ? 250 : 128, 19, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - o.pulsoT), TURQ, 5);
+  o.mats.forEach((m, i) => { if (!m) return; const x = W - 48 - i * 78; const ym = tac ? 170 : 58; rombo(x - 30, ym, 9, MATERIALES[i].c); txt(m, x - 14, ym + 8, 23, CREMA, 800); });
   if (n.perdida && Math.sin(t * 14) > 0) txt('PÉRDIDA: BAJA EL MORRO', W / 2, H * 0.60, 26, '#ffb39a', 800, 'center'); nada();
 }
 /** La subida entera en una tira: capas, lugares vistos y récord. */
 function altimetro(o) {
-  const { n } = o, x = 40, y0 = 74, y1 = H - 250, L = y1 - y0, tt = FIS.tierra, top = tt ? TECHO : FIS.techo, Y = y => y1 - acota(y / top, 0, 1) * L; nada();
+  const { n } = o, x = 40, y0 = tac ? 262 : 74, y1 = H - (tac ? W < H ? 620 : 335 : 250), L = y1 - y0, tt = FIS.tierra, top = tt ? TECHO : FIS.techo, Y = y => y1 - acota(y / top, 0, 1) * L; nada();
   c.globalAlpha = 0.9; rec(x - 9, y0 - 7, 18, L + 14, 9, TINTA); c.globalAlpha = 1; if (tt) CAPAS.forEach((k, i) => rec(x - 5, Y(k.y1) + 1, 10, Y(k.y0) - Y(k.y1) - 2, 4, COLS[i])); else { const g = c.createLinearGradient(0, y1, 0, y0); g.addColorStop(0, DEF?.acento || COLS[0]); g.addColorStop(1, '#141c3c'); rec(x - 5, y0, 10, L, 5, g); }
   sombra(); for (const l of o.lugares) { const yy = Y(l.p[1]); c.beginPath(); c.arc(x + 15, yy, l.visto ? 3 : 4.5, 0, TAU); c.fillStyle = l.visto ? 'rgba(255,244,224,.6)' : l.obj ? ORO : CREMA; if (l.visto || l.obj || l.marca) c.fill(); }
   if (o.record > 60) { const yy = Y(o.record); c.beginPath(); c.moveTo(x - 9, yy); c.lineTo(x + 9, yy); c.strokeStyle = ORO; c.lineWidth = 3; c.stroke(); }
   const yy = Y(n.p.y); c.beginPath(); c.moveTo(x + 7, yy); c.lineTo(x + 25, yy - 9); c.lineTo(x + 25, yy + 9); c.closePath(); c.fillStyle = ROJO; c.fill(); if (tt) { const k = CAPAS.find(q => n.p.y < q.y1) || CAPAS[3]; txt(k.nombre, x + 32, yy + 6, 18, CREMA, 700); }
 }
-function rampa(o) { const x = W / 2, y = H - 58, w = 420, k = o.tension; nada(); rec(x - w / 2 - 8, y - 8, w + 16, 42, 21, TINTA); rec(x - w / 2, y, w, 26, 13, 'rgba(255,244,224,.16)'); rec(x - w / 2 + w * o.zona[0], y, w * (o.zona[1] - o.zona[0]), 26, 6, ORO); if (k > 0.01) rec(x - w / 2, y + 5, Math.max(16, w * k), 16, 8, k > o.zona[1] ? ROJO : TURQ); sombra(); txt(k > 0.05 ? 'Suelta en la franja dorada' : o.pista, x, y - 24, 24, CREMA, 700, 'center'); }
+function rampa(o) { const x = W / 2, y = tac && W < H ? H * 0.22 : H - 58, w = 420, k = o.tension; nada(); rec(x - w / 2 - 8, y - 8, w + 16, 42, 21, TINTA); rec(x - w / 2, y, w, 26, 13, 'rgba(255,244,224,.16)'); rec(x - w / 2 + w * o.zona[0], y, w * (o.zona[1] - o.zona[0]), 26, 6, ORO); if (k > 0.01) rec(x - w / 2, y + 5, Math.max(16, w * k), 16, 8, k > o.zona[1] ? ROJO : TURQ); sombra(); txt(k > 0.05 ? 'Suelta en la franja dorada' : o.pista, x, y - 24, 24, CREMA, 700, 'center'); }
 function pintaFoto(o) {
   const f = o.foto, w = W * 0.78, h = H * 0.78, x = (W - w) / 2, y = (H - h) / 2; c.fillStyle = 'rgba(8,26,36,.55)'; c.beginPath(); c.rect(0, 0, W, H); c.roundRect(x, y, w, h, 10); c.fill('evenodd'); c.strokeStyle = CREMA; c.lineWidth = 3; for (const [a, b] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { c.beginPath(); c.moveTo(a + (a > W / 2 ? -44 : 44), b); c.lineTo(a, b); c.lineTo(a, b + (b > H / 2 ? -44 : 44)); c.stroke(); } c.globalAlpha = 0.25; c.lineWidth = 1.5; for (const k of [1 / 3, 2 / 3]) { c.beginPath(); c.moveTo(x + w * k, y); c.lineTo(x + w * k, y + h); c.moveTo(x, y + h * k); c.lineTo(x + w, y + h * k); c.stroke(); } c.globalAlpha = 1; sombra();
   if (f.obj) { const q = aPantalla(f.obj.p, o.cam); arco(q.x, q.y, 26, 0, TAU, f.nota > 0.75 ? ORO : CREMA, 4); txt(f.obj.nombre, x + 18, y + h + 34, 26, CREMA, 800); for (let i = 0; i < 5; i++) rombo(x + w - 24 - (4 - i) * 30, y + h + 26, 10, i < Math.ceil(f.nota * 5) ? ORO : 'rgba(255,244,224,.25)', null); } else txt('Busca algo que merezca la foto', x + 18, y + h + 34, 24, CREMA, 600); txt(o.pista, W / 2, y - 24, 20, CREMA, 600, 'center'); nada();
