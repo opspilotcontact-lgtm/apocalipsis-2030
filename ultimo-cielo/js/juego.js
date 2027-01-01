@@ -78,7 +78,7 @@ function pasoRampa(dt) {
     if (gas > 0.08 || man > 0) { ten += (gas * 0.62 * (1 - ten * 0.35)) * dt + man; tensaba = true; if ((clac -= dt) < 0) { clac = 0.09; son.tensa(ten); vibra(ten * 0.3, 0.2 + ten * 0.5, 45); } if (ten >= 1) { ten = 0.52; son.no(); vibra(1, 0.4, 200); G.tiembla = 0.35; } } else if (ten > 0.22 && tensaba) { const bien = ten >= ZONA[0] && ten <= ZONA[1]; carril = { s: (0.02) * 38, v: 12, v1: n.b.lanzadera.v0 * (0.74 + 0.3 * ten) * (bien ? 1.1 : 1), bien }; son.lanza(); vibra(1, 1, 420); tuto(''); } else { ten = Math.max(0, ten - dt * 0.5); tensaba = false; if (E.pulsa.b) { son.atras(); P.S.vuelos--; return taller(); } }
     r.punto(0.02 - ten * 0.035, n.p);
   }
-  r.giro(n.q); const e = ejes(n); camara(t1.copy(n.p).addScaledVector(t2.set(e.f.x, 0, e.f.z).normalize(), -19 - ten * 3).addScaledVector(e.r, 7.5).add(t3.set(0, 3.4, 0)).clone(), t2.copy(n.p).addScaledVector(e.f, 22).clone(), 7, dt); fov = 62 - ten * 9;
+  r.giro(n.q); const e = ejes(n); camara(t1.copy(n.p).addScaledVector(t2.set(e.f.x, 0, e.f.z).normalize(), -19 - ten * 3).addScaledVector(e.r, 7.5).add(t3.set(0, 3.4, 0)).clone(), t2.copy(n.p).addScaledVector(e.f, 12).clone(), 7, dt); fov = 62 - ten * 9;
 }
 
 // ── Aterrizar y abrir cajas
@@ -200,5 +200,5 @@ async function arranca() {
 addEventListener('resize', mide); addEventListener('pointerdown', iniciaSonido); addEventListener('keydown', iniciaSonido); addEventListener('visibilitychange', () => { calla(document.hidden); if (document.hidden) { P.guarda(); if (G.estado === 'vuelo' && !abierto()) pausa(); } });
 lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); P.guarda(); });
 // Acceso para las pruebas automáticas (pruebas/partida.cjs)
-window.juego = { juega, cierra, hayMini, minijuego, recibe, FIS, nombre: () => DEF?.nombre, techo, ten: () => ten, choque, altura, objetivo, G, P, E, paso, pinta, cam, api, taller, viaja, cargaMundo, ponNave, aRampa, lugares: LUGARES, hitoDe, manual: v => { manual = v; }, info: () => ({ estado: G.estado, niv, llamadas: R.info.render.calls, solidos: solidos.length }) }; void usaFisica; void FINAL;
+window.juego = { baliza, juega, cierra, hayMini, minijuego, recibe, FIS, nombre: () => DEF?.nombre, techo, ten: () => ten, choque, altura, objetivo, G, P, E, paso, pinta, cam, api, taller, viaja, cargaMundo, ponNave, aRampa, lugares: LUGARES, hitoDe, manual: v => { manual = v; }, info: () => ({ estado: G.estado, niv, llamadas: R.info.render.calls, solidos: solidos.length }) }; void usaFisica; void FINAL;
 arranca().catch(e => { console.error(e); velo.pon('No se ha podido abrir el juego: ' + e.message); });
