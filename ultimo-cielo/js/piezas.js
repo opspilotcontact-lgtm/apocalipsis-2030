@@ -4,9 +4,9 @@ export const RANURAS = [
   { id: 'cabina', nombre: 'Cabina' }, { id: 'lanzadera', nombre: 'Lanzamiento' }, { id: 'util', nombre: 'Herramienta' },
 ];
 export const PIEZAS = {
-  helice:   { ranura: 'motor', nombre: 'Hélice Abejorro', peso: 14, empuje: 215, aire: 1, gasto: 0.32, vmax: 135, texto: 'Fiable y sobria. Necesita aire que morder: por encima de las nubes se ahoga.' },
-  turbina:  { ranura: 'motor', nombre: 'Turbina Vencejo', peso: 22, empuje: 560, aire: 0.6, gasto: 0.75, vmax: 300, texto: 'Aspira aire fino y lo convierte en velocidad. Abre la estratosfera.' },
-  cohete:   { ranura: 'motor', nombre: 'Cohete Farol', peso: 30, empuje: 1480, aire: 0, gasto: 8, vmax: 0, texto: 'Lleva su propio oxígeno: empuja igual donde no hay nada. Bebe muchísimo.' },
+  helice:   { ranura: 'motor', nombre: 'Hélice Abejorro', peso: 14, empuje: 290, aire: 1, gasto: 0.32, vmax: 145, texto: 'Fiable y sobria. Necesita aire que morder: por encima de las nubes se ahoga.' },
+  turbina:  { ranura: 'motor', nombre: 'Turbina Vencejo', peso: 22, empuje: 640, aire: 0.6, gasto: 0.7, vmax: 300, texto: 'Aspira aire fino y lo convierte en velocidad. Abre la estratosfera.' },
+  cohete:   { ranura: 'motor', nombre: 'Cohete Farol', peso: 30, empuje: 1480, aire: 0, gasto: 12, vmax: 0, texto: 'Lleva su propio oxígeno: empuja igual donde no hay nada. Bebe muchísimo.' },
 
   lona:     { ranura: 'alas', nombre: 'Alas de lona', peso: 10, sup: 1, arrastre: 1, giro: 1, texto: 'Las que cosió tu abuela. Nobles y equilibradas.' },
   planeador:{ ranura: 'alas', nombre: 'Alas de albatros', peso: 16, sup: 1.9, arrastre: 0.82, giro: 0.78, texto: 'Larguísimas. Planean sin motor y exprimen cada térmica, pero giran con calma.' },

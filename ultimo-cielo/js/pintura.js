@@ -387,19 +387,22 @@ export function materialLuz(color, { fuerza = 1, eje = 1, llama = 0, trazo = 0 }
     uniforms: { ...U, uColor: { value: new T.Color(color) }, uF: { value: fuerza }, uEje: { value: eje }, uLl: { value: llama }, uTr: { value: trazo } },
     vertexShader: /* glsl */`
 #include <common>
-varying vec2 vU; varying vec3 vW,vN; ${CURVA}
-void main(){ vU=uv; vec4 w=vec4(position,1.); vec3 n=normal;
+varying vec2 vU; varying vec3 vW,vN,vK; ${CURVA}
+void main(){ vU=uv; vK=vec3(1.); vec4 w=vec4(position,1.); vec3 n=normal;
+  #ifdef USE_INSTANCING_COLOR
+  vK=instanceColor;
+  #endif
   #ifdef USE_INSTANCING
   w=instanceMatrix*w; n=mat3(instanceMatrix)*n;
   #endif
   w=modelMatrix*w; vW=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*vec4(curvar(vW),1.); }`,
     fragmentShader: /* glsl */`
-varying vec2 vU; varying vec3 vW,vN; uniform vec3 uColor; uniform float uF,uEje,uLl,uTr; ${COMUN}
+varying vec2 vU; varying vec3 vW,vN,vK; uniform vec3 uColor; uniform float uF,uEje,uLl,uTr; ${COMUN}
 void main(){ float a=texture2D(uPin,vec2(vU.x*2.,vU.y*1.2-uT*mix(.12,2.4,uLl))).r;
   float f=abs(dot(normalize(vN),normalize(uOjo-vW)));
-  float k=mix(1.,pow(f,1.6),uEje)*(1.-smoothstep(.45,1.,vU.y))*smoothstep(0.,.03+.0*uLl,vU.y+uLl)*(.45+a*.95);
-  float d=length(vW-uOjo); k*=exp(-d*.00012*uNie)*smoothstep(4.,mix(20.,170.,uEje),d); if(uTr>0.){ k*=smoothstep(.46,.66,texture2D(uPin,vec2(vU.x*.37-uT*.05,vU.y*.31+vU.x*.02)).r+.06)*smoothstep(30.,260.,d)*uTr; }
-  gl_FragColor=vec4(uColor*k*uF,1.); }`,
+  float k=mix(1.,pow(f,1.6+2.4*step(1.5,uEje)),min(uEje,1.))*(1.-smoothstep(.45,1.,vU.y))*smoothstep(0.,.03+.0*uLl,vU.y+uLl)*(.45+a*.95);
+  float d=length(vW-uOjo); k*=exp(-d*.00012*uNie)*smoothstep(4.,mix(20.,170.,min(uEje,1.)),d); if(uTr>0.){ k*=smoothstep(.46,.66,texture2D(uPin,vec2(vU.x*.37-uT*.05,vU.y*.31+vU.x*.02)).r+.06)*smoothstep(30.,260.,d)*uTr; }
+  gl_FragColor=vec4(uColor*vK*k*uF,1.); }`,
   });
 }
 

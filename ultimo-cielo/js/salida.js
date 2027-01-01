@@ -30,7 +30,7 @@ function cobra() { const V = G.V, r = V.racha; if (r.bote > 0.5) { V.xp += r.bot
 export const cierraRacha = cobra;
 function pasoRacha(dt) { const r = G.V.racha; r.golpe += dt; r.gestos = r.gestos.filter(g => (g.t -= dt) > 0); if (r.bote > 0) { r.t -= dt; if (r.t <= 0) cobra(); } }
 export function golpea(dano, motivo) {
-  const { n, V } = G; if (V.inv > 0 || dano <= 0.5) return; const d = dano / n.resist; n.casco -= d; V.inv = 0.7; if (d > 14) V.golpes++; G.dano = Math.min(0.9, 0.25 + d / 50); G.tiembla = Math.min(1.4, 0.3 + d / 25); son.golpe(acota(d / 40, 0.1, 1)); vibra(acota(d / 30, 0.3, 1), 0.6, 160 + d * 6);
+  const { n, V } = G; G.motivo = `${motivo} ${Math.round(dano)}@${n.p.toArray().map(Math.round)}`; if (V.inv > 0 || dano <= 0.5) return; const d = dano / n.resist; n.casco -= d; V.inv = 0.7; if (d > 14) V.golpes++; G.dano = Math.min(0.9, 0.25 + d / 50); G.tiembla = Math.min(1.4, 0.3 + d / 25); son.golpe(acota(d / 40, 0.1, 1)); vibra(acota(d / 30, 0.3, 1), 0.6, 160 + d * 6);
   if (d > 5 && V.racha.bote > 1) { V.racha.bote *= 0.5; cobra(); aviso('Racha rota', '#f0532d'); } if (n.casco <= 0) { n.casco = 0; G.fin(motivo || 'roto'); } else if (n.casco < 30 && !V.avisoCasco) { V.avisoCasco = true; son.aviso(); aviso('El casco está al límite', '#f0532d'); }
 }
 /** Entrega un hallazgo y devuelve {titulo, texto, c} para enseñarlo. */
@@ -122,8 +122,8 @@ export function vuela(dt) {
   if (n.aire < 0.4 && !V.avisoAire) { V.avisoAire = true; son.aviso(); vibra(0.6, 0.2, 300); } if (n.aire > 0.9) V.avisoAire = false; if (n.aire <= 0) return G.fin('aire');
   if (n.litros <= 0 && !V.seco) { V.seco = true; son.aviso(); aviso('Sin combustible: planea y busca un globo', '#f0532d'); } if (n.litros > 0) V.seco = false;
   // lugares
-  V.cerca = null; let D = 1e9; for (const l of LUGARES) { const q2 = hitoDe(l).distanceTo(n.p); if (q2 > 420) continue; if (q2 < 300 && !V.visto.has(l.id)) { V.visto.add(l.id); if (!P.vistos()[l.id] && !l.base || l.base && !(S.bases[S.mundo] || []).includes(l.id)) { cartel(l.nombre, l.lema, 4.6); son.descubre(); gesto('Lugar nuevo', 25, 0.5); V.marcas.delete(l.id); } } if (q2 < 210 && q2 < D && V.t > 4) { D = q2; V.cerca = l; } }
-  V.accion = V.cerca && !V.g ? sp < 100 ? ['a', P.vistos()[V.cerca.id] || V.cerca.base ? `Aterrizar en ${V.cerca.nombre}` : 'Aterrizar'] : ['l2', 'Frena para aterrizar'] : null; if (V.cerca && sp < 100 && E.pulsa.a) return G.aterriza(V.cerca);
+  V.cerca = null; let D = 1e9; const fino = densAire() < 0.12, alc = fino ? 290 : 210, vTope = fino ? 130 : 100; for (const l of LUGARES) { const q2 = hitoDe(l).distanceTo(n.p); if (q2 > 420) continue; if (q2 < 300 && !V.visto.has(l.id)) { V.visto.add(l.id); if (!P.vistos()[l.id] && !l.base || l.base && !(S.bases[S.mundo] || []).includes(l.id)) { cartel(l.nombre, l.lema, 4.6); son.descubre(); gesto('Lugar nuevo', 25, 0.5); V.marcas.delete(l.id); } } if (q2 < alc && q2 < D && V.t > 4) { D = q2; V.cerca = l; } }
+  V.accion = V.cerca && !V.g ? sp < vTope ? ['a', P.vistos()[V.cerca.id] || V.cerca.base ? `Aterrizar en ${V.cerca.nombre}` : 'Aterrizar'] : ['l2', 'Frena para aterrizar'] : null; if (V.cerca && sp < vTope && E.pulsa.a) return G.aterriza(V.cerca);
   pasoRacha(dt); revisa();
   if ((V.tRadio -= dt) < 0) { V.tRadio = 0.5; const c = ctxRadio(); for (const r of RADIO) if (!S.radios.includes(r.id) && r.si(c)) { S.radios.push(r.id); radio(r.v, r.t); break; } }
   for (const [id, m] of V.marcas) if (V.t > m.hasta || (m.veta && m.veta.ida)) V.marcas.delete(id);
@@ -131,7 +131,7 @@ export function vuela(dt) {
 /** Lista de marcadores que se pintan en pantalla. */
 export function marcas() {
   const { V, n } = G, L = [...V.marcas.values()], o = objetivo(), v = P.vistos(); if (o) L.push({ p: hitoDe(o), nombre: V.visto.has(o.id) || V.marcas.has(o.id) ? o.nombre : DEF ? 'Señal de Inés' : 'Luz dorada', c: '#ffcf74', fijo: true });
-  for (const e of P.S.encargos) if (e.tipo === 'entrega' && !e.hecho && !V.golpes) { const l = LUGARES.find(x => x.id === e.lugar); if (l && l !== o) L.push({ p: hitoDe(l), nombre: 'Entrega', c: '#58d8c6', lejos: 5200 }); } for (const s of SUELTOS) if (s.id === 'rescate' && !v[clave(s)] && hallazgos[s.id]) L.push({ p: hallazgos[s.id].position, nombre: 'Bengala', c: '#ff9a7a', fijo: true });
+  if (o) { const i = L.findIndex(m => m.p === hitoDe(o) && !m.fijo); if (i >= 0) L.splice(i, 1); } for (const e of P.S.encargos) if (e.tipo === 'entrega' && !e.hecho && !V.golpes) { const l = LUGARES.find(x => x.id === e.lugar); if (l && l !== o) L.push({ p: hitoDe(l), nombre: 'Entrega', c: '#58d8c6', lejos: 5200 }); } for (const s of SUELTOS) if (s.id === 'rescate' && !v[clave(s)] && hallazgos[s.id]) L.push({ p: hallazgos[s.id].position, nombre: 'Bengala', c: '#ff9a7a', fijo: true });
   if (n.b.util.radar) for (const l of LUGARES) if (!v[l.id] && !l.base && l !== o && !V.marcas.has(l.id) && Math.abs(l.p[1] - n.p.y) < 1500) L.push({ p: hitoDe(l), nombre: '¿?', c: '#fff4e0', lejos: 3600 }); for (const id of P.S.bases[P.S.mundo] || []) { const l = LUGARES.find(x => x.id === id); if (l && V.t > 20 && l !== o) L.push({ p: hitoDe(l), nombre: l.nombre, c: '#9fd8e0', lejos: 2600, a: 0.8 }); } return L;
 }
 export const densAire = () => densidad(G.n.p.y);

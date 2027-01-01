@@ -30,7 +30,7 @@ export function pasoPanel(dt) {
   if (x || y) { if (rep <= 0) { const v = y ? vecino(0, y) : vecino(x, 0); if (v) pon(v); else if (y) { const c = capa.querySelector('.cuerpo,.hoja'); if (c) c.scrollTop += y * 60; } rep = rep < -0.5 ? 0.32 : 0.13; } rep -= dt; } else rep = -1;
   const c = capa.querySelector('.cuerpo'); if (c && Math.abs(E.ry) > 0.2) c.scrollTop += E.ry * dt * 900;
   for (const k in extra) if (E.pulsa[k]) { extra[k](); return; }
-  if (E.pulsa.a && sel && sel.isConnected) pulsa(sel); else if (E.pulsa.b && alAtras) { son.atras(); alAtras(); }
+  if (E.pulsa.a && sel && sel.isConnected) pulsa(sel); else if ((E.pulsa.b || E.pulsa.menu) && alAtras) { son.atras(); alAtras(); }
 }
 // ── Avisos breves
 export function aviso(t, c = 'var(--turq)') { const d = document.createElement('div'); d.textContent = t; d.style.setProperty('--c', c); $('avisos').prepend(d); while ($('avisos').children.length > 4) $('avisos').lastChild.remove(); setTimeout(() => d.classList.add('va'), 2800); setTimeout(() => d.remove(), 3300); }

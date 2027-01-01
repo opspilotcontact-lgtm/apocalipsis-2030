@@ -53,15 +53,17 @@ export function paso(n, ctl, dt, viento) {
 
   // — Mando: las superficies necesitan aire; los propulsores, no.
   const aero = acota(rho * s * s / 700, 0, 1), rcs = b.util.rcs || 0;
-  const aut = n.autoridad = acota(Math.max(aero, 0.2) + rcs * (1 - aero), 0, 1);
+  const aut = n.autoridad = acota(Math.max(aero, 0.34) + rcs * (1 - aero), 0, 1);
   const ag = aut * b.alas.giro;
   gira(n, r, ctl.y * 1.35 * ag * dt);
   eje.set(0, u.y >= 0 ? 1 : -1, 0).multiplyScalar(cosE).addScaledVector(u, 1 - cosE).normalize();
-  gira(n, eje, -ctl.x * Math.min(1.05, 34 / Math.max(s, 20) + rcs * (1 - aero)) * ag * dt);
+  gira(n, eje, -ctl.x * Math.min(1.1, 25 / Math.max(s, 20) + 0.3 + rcs * (1 - aero)) * ag * dt);
   const bank = Math.atan2(-r.y, u.y), meta = n.roll > 0 ? bank : ctl.x * 1.05;
   const libre = u.y < 0 && Math.abs(ctl.y) > 0.3 ? 0 : 1;
   gira(n, f, acota(meta - bank, -1.2, 1.2) * 3.2 * aut * cosE * cosE * libre * dt);
   if (n.roll > 0) { const d = Math.min(n.roll, dt * 11); n.roll -= d; gira(n, f, n.rollDir * d); n.v.addScaledVector(r, n.rollDir * 30 * dt * (0.4 + aut)); } // tonel
+  // Ayuda contra la pérdida: sin velocidad, el morro baja solo salvo que insistas.
+  if (rho > 0.05 && f.y > 0.06 && s < 50 && !ctl.turbo && !(n.impulso > 0)) gira(n, r, -(50 - s) / 50 * 2.4 * f.y * (1 - 0.75 * Math.abs(ctl.y)) * dt);
   n.q.normalize(); ejes(n);
   // Asistente de vacío: los propulsores llevan la velocidad hacia el morro.
   if (rho < 0.12 && rcs && s > 4) { const a = (1 - rho / 0.12) * (ctl.gas > 0.1 || ctl.turbo ? 1.1 : 0.35) * dt; t1.copy(f).multiplyScalar(s).sub(n.v).multiplyScalar(Math.min(0.5, a)); n.v.add(t1); }
@@ -77,7 +79,7 @@ export function paso(n, ctl, dt, viento) {
     const up = t1.dot(u), lat = t1.dot(r);
     const k = 0.1 * rho * b.alas.sup * s / m * entra;
     L.addScaledVector(u, up * k).addScaledVector(r, lat * k * 0.6);
-    const a = L.length(), max = 46; if (a > max) L.multiplyScalar(max / a);
+    const a = L.length(), max = 46 + s * 0.22; if (a > max) L.multiplyScalar(max / a);
     arrastreInd = Math.min(a, max) * Math.min(alfa, 0.6) * 0.24;
     n.perdida = alfa > 0.5 && rho > 0.05 && y > 25;
     // En pérdida el morro cae hacia la velocidad.

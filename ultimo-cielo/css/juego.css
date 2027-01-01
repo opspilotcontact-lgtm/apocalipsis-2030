@@ -28,8 +28,8 @@ b,h1,h2,h3{font-weight:800}
 
 /* Taller */
 .taller{position:absolute;right:2.2vw;top:3vh;bottom:3vh;width:min(53vw,calc(var(--u)*56));display:flex;flex-direction:column}
-.pest{display:flex;gap:.2em;padding:0 1.2em;align-items:end}
-.pest button{padding:.45em .75em .4em;min-height:44px;border-radius:.7em .7em 0 0;background:rgba(15,47,58,.78);color:var(--crema);font-weight:700;font-size:.95em}
+.pest{display:flex;gap:.15em;padding:0 .6em;align-items:end;white-space:nowrap}
+.pest button{padding:.45em .62em .4em;min-height:44px;border-radius:.7em .7em 0 0;background:rgba(15,47,58,.78);color:var(--crema);font-weight:700;font-size:.95em}
 .pest button.act{background:var(--crema);color:var(--tinta)}.pest .tec{align-self:center;margin:0 .2em;background:var(--crema);color:var(--tinta)}
 .taller .hoja{flex:1;min-height:0;display:flex;flex-direction:column}
 .cuerpo{flex:1;min-height:0;overflow-y:auto;padding:1.1em 1.4em;scrollbar-width:thin;scrollbar-color:var(--crema2) transparent;touch-action:pan-y}
@@ -64,8 +64,8 @@ b,h1,h2,h3{font-weight:800}
 #radio{position:fixed;left:50%;bottom:4vh;transform:translate(-50%,2em);z-index:15;width:min(80vw,calc(var(--u)*48));padding:.7em 1.1em .75em;border-radius:1em;background:rgba(10,38,50,.88);color:var(--crema);opacity:0;transition:.3s;pointer-events:none;border-left:.5em solid var(--c,var(--oro))}#radio.on{opacity:1;transform:translate(-50%,0)}#radio b{color:var(--c)}
 #avisos{position:fixed;right:2.4vw;top:20vh;z-index:14;display:flex;flex-direction:column;gap:.4em;align-items:flex-end;pointer-events:none}#avisos div{background:var(--crema);border-radius:.7em;padding:.35em .9em;font-weight:700;animation:entra .3s;border-right:.45em solid var(--c,var(--turq))}#avisos div.va{opacity:0;transition:.4s}
 @keyframes entra{from{opacity:0;transform:translateX(2em)}}
-#cartel{position:fixed;left:0;right:0;top:15vh;text-align:center;z-index:13;pointer-events:none;color:var(--crema);opacity:0;transition:opacity .5s;text-shadow:0 2px 0 var(--tinta),0 0 18px rgba(8,30,44,.7)}#cartel.on{opacity:1}#cartel b{display:block;font-size:calc(var(--u)*5);line-height:1;font-weight:900;letter-spacing:-.02em}#cartel span{font-weight:600;font-size:calc(var(--u)*1.9)}
-#tuto{position:fixed;left:50%;top:10.5vh;transform:translateX(-50%);z-index:12;padding:.5em 1.1em;border-radius:99px;background:var(--crema);font-weight:700;opacity:0;transition:.3s;pointer-events:none;max-width:92vw;text-align:center}#tuto.on{opacity:1}
+#cartel{position:fixed;left:0;right:0;top:21vh;text-align:center;z-index:13;pointer-events:none;color:var(--crema);opacity:0;transition:opacity .5s;text-shadow:0 2px 0 var(--tinta),0 0 18px rgba(8,30,44,.7)}#cartel.on{opacity:1}#cartel b{display:block;font-size:calc(var(--u)*5);line-height:1;font-weight:900;letter-spacing:-.02em}#cartel span{font-weight:600;font-size:calc(var(--u)*1.9)}
+#tuto{position:fixed;left:50%;top:78vh;transform:translateX(-50%);z-index:12;padding:.5em 1.1em;border-radius:99px;background:var(--crema);font-weight:700;opacity:0;transition:.3s;pointer-events:none;max-width:92vw;text-align:center}#tuto.on{opacity:1}
 #velo{position:fixed;inset:0;z-index:50;background:#12384a;color:var(--crema);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .45s}#velo.on{opacity:1;pointer-events:auto}.carga{width:min(70vw,24em)}.carga b{font-size:2.6em;line-height:1;text-transform:uppercase;font-weight:900;letter-spacing:-.02em}.barra{height:.5em;border-radius:1em;background:rgba(255,244,224,.2);margin:1em 0 .5em;overflow:hidden}.barra i{display:block;height:100%;width:0;background:var(--oro);border-radius:1em;transition:width .2s}
 
 /* Táctil */

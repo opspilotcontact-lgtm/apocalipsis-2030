@@ -2,13 +2,13 @@
 import { T, U, preparaPintura, ajustaPaleta, Lienzo } from './pintura.js';
 import { crearMundo, siembraVetas, hallazgos, rampas, choque, altura, nivelTormenta, DEF, solidos } from './mundo.js';
 import { LUGARES, SUELTOS, FINAL } from './lugares.js';
-import { crearNave, ejes, FIS, TECHO, km, usaFisica } from './vuelo.js';
+import { techo, crearNave, ejes, FIS, TECHO, km, usaFisica } from './vuelo.js';
 import { crearModelo, Efectos } from './nave.js';
 import { planeta, destinos, SUCESOS, RAREZAS } from './planetas.js';
 import * as P from './partida.js';
-import { E, OPC, iniciaEntrada, leeEntrada, vibra, boton, pideGiro } from './entrada.js';
+import { E, OPC, iniciaEntrada, leeEntrada, vibra, boton, pideGiro, recibe } from './entrada.js';
 import { iniciaSonido, son, musica, ambiente, calla } from './sonido.js';
-import { preparaMini, juega, pasoMini, hayMini } from './minijuegos.js';
+import { preparaMini, juega, pasoMini, hayMini, minijuego } from './minijuegos.js';
 import { PROLOGO, LUNA_TEXTO, BALIZAS, DESPUES_BALIZA, FINAL_TEXTO, EPILOGO, CONSEJOS } from './historia.js';
 import { panel, cierra, abierto, pasoPanel, aviso, cartel, tuto, radio, callaRadio, pasoRadio, historia, hayHistoria, pasoHistoria, velo, tec, esc as h } from './ui.js';
 import { abreTaller, aplicaOpc, cambiaOpc, opcionesHtml, mats, pinturaDe } from './taller.js';
@@ -27,6 +27,9 @@ function mide() { const w = innerWidth, a = innerHeight, d = Math.min(devicePixe
 function calidad(c) { niv = c === 1 ? 4 : c === 2 ? 2 : 0; lento = rapido = 0; mide(); }
 function vigila(dt) { if (P.S.opc.calidad || document.hidden) return; if (dt > 1 / 42) { lento += dt; rapido = 0; } else { lento = Math.max(0, lento - dt * 0.7); } if (lento > 2.2 && niv < NIV.length - 1) { niv++; lento = 0; mide(); } }
 
+// Las pruebas automáticas pueden pilotar (juego.piloto) y dar por jugado un minijuego (juego.auto).
+const mini = (t, o) => window.juego.auto ? Promise.resolve({ ok: true, q: 0.6, luces: [20, 20, 20], golpes: 0 }) : juega(t, o);
+
 // ── Cámara
 const cP = V3(0, 200, 200), cM = V3(0, 130, 0), cU = V3(0, 1, 0), t1 = V3(), t2 = V3(), t3 = V3(); let vista = { x: 0, y: 0 }, fov = 60, desvio = 0;
 function camara(pos, mira, k, dt, arriba) { const s = k > 50 ? 1 : 1 - Math.exp(-dt * k); cP.lerp(pos, s); cM.lerp(mira, k > 50 ? 1 : 1 - Math.exp(-dt * k * 1.6)); cU.lerp(arriba || t3.set(0, 1, 0), 1 - Math.exp(-dt * 4)).normalize(); }
@@ -36,9 +39,9 @@ function colocaCam(dt) {
 }
 function camaraVuelo(dt) {
   const { n, V } = G, e = ejes(n), sp = n.v.length(), k = E.modo === 'teclado' && !E.rx && !E.ry ? 0 : 1; vista.x = mezcla(vista.x, k * E.rx, 1 - Math.exp(-dt * 7)); vista.y = mezcla(vista.y, k * E.ry, 1 - Math.exp(-dt * 7));
-  const d = 17 + Math.min(sp, 260) * 0.035 + (n.enTurbo ? 3 : 0) + (n.b.alas.sup > 1.5 ? 3 : 0); t1.copy(e.f); if (sp > 20) t1.multiplyScalar(0.62).addScaledVector(n.v, 0.38 / sp); t1.normalize();
+  const d = 21 + Math.min(sp, 260) * 0.035 + (n.enTurbo ? 3 : 0) + (n.b.alas.sup > 1.5 ? 3 : 0); t1.copy(e.f); if (sp > 20) t1.multiplyScalar(0.62).addScaledVector(n.v, 0.38 / sp); t1.normalize();
   if (Math.abs(vista.x) + Math.abs(vista.y) > 0.03) { t1.applyAxisAngle(t3.set(0, 1, 0), -vista.x * 2.6); t1.y = acota(t1.y - vista.y * 0.9, -0.9, 0.9); t1.normalize(); }
-  const vert = paso01(0.78, 0.97, Math.abs(e.f.y)), up = t3.set(0, 1, 0).lerp(e.u, n.roll > 0 ? vert : 0.22 + 0.7 * vert).normalize().clone(); t2.copy(n.p).addScaledVector(t1, -d).addScaledVector(up, 4.6); const mira = t3.copy(n.p).addScaledVector(t1, 16).addScaledVector(up, 1.4);
+  const vert = paso01(0.78, 0.97, Math.abs(e.f.y)), up = t3.set(0, 1, 0).lerp(e.u, n.roll > 0 ? vert : 0.22 + 0.7 * vert).normalize().clone(); t2.copy(n.p).addScaledVector(t1, -d).addScaledVector(up, 6.2); const mira = t3.copy(n.p).addScaledVector(t1, 22).addScaledVector(up, 3);
   camara(t2, mira.clone(), 9, dt, up); cP.addScaledVector(n.v, dt * Math.exp(-dt * 9) * 0.93); cM.addScaledVector(n.v, dt * Math.exp(-dt * 14) * 0.95); fov = 58 + paso01(40, 260, sp) * 15 + (n.enTurbo ? 9 : 0); void V;
 }
 
@@ -53,7 +56,7 @@ function ponNave() { const S = P.S; if (G.modelo) G.modelo.libera(); G.modelo = 
 // ── Título
 function titulo() {
   G.estado = 'titulo'; tuto(''); callaRadio(); const hay = P.S.vuelos > 0 || P.S.radios.length > 0; if (!G.modelo) ponNave();
-  panel(`<div class="titulo"><h1><span>Último</span><span>Cielo</span></h1><p>Tu abuela apostó una cena a que el cielo no se acaba. Sigue arriba. Ve a mirar.</p><div class="fila">${hay ? `<button class="btn r f" data-k="sigue">Continuar</button><button class="btn f" data-k="nueva">Empezar de cero</button>` : `<button class="btn r f" data-k="nueva">Despegar</button>`}<button class="btn t f" data-k="opc">Opciones</button></div></div>`, { acciones: {
+  panel(`<div class="titulo"><h1><span>Último</span><span>Cielo</span></h1><p>Tu abuela apostó una cena a que el cielo no se acaba. Sigue arriba, así que ve a mirar.</p><div class="fila">${hay ? `<button class="btn r f" data-k="sigue">Continuar</button><button class="btn f" data-k="nueva">Empezar de cero</button>` : `<button class="btn r f" data-k="nueva">Despegar</button>`}<button class="btn t f" data-k="opc">Opciones</button></div></div>`, { acciones: {
     sigue: () => { son.ok(); taller(); }, opc: () => pausaOpc(titulo), nueva: () => { if (hay) return panel(`<div class="medio"><div class="hoja peq"><h2>¿Empezar de cero?</h2><p>Se borra la partida guardada, con sus piezas, fotos y estrellas.</p><div class="fila" style="margin-top:1em"><button class="btn t f" data-k="no">No, volver</button><button class="btn r f" data-k="si">Sí, empezar</button></div></div></div>`, { atras: titulo, acciones: { no: titulo, si: () => empieza(true) } }); empieza(false); } } });
 }
 async function empieza(recarga) { son.ok(); pideGiro(); cierra(); const opc = P.S.opc; P.pon(P.nueva()); P.S.opc = opc; if (recarga) { try { localStorage.removeItem(ALBUM); } catch { /* sin guardado */ } album = []; await velo.on(); P.S.mundo = '-'; await cargaMundo('tierra'); ponNave(); velo.off(); } P.renuevaEncargos(ctxEncargo()); P.guarda(); G.estado = 'quieto'; await historia(PROLOGO); aRampa(); }
@@ -61,7 +64,7 @@ async function empieza(recarga) { son.ok(); pideGiro(); cierra(); const opc = P.
 // ── Taller
 let ang = 0.6;
 const api = { lanza: () => aRampa(), refresca: () => ponNave(), cambiaBase: id => { P.S.base = id; ponNave(); cP.copy(G.n.p).add(V3(20, 8, 20)); P.guarda(); }, viaja: id => viaja(id), ctxEncargo, calidad, km: y => es(km(y), km(y) < 10 ? 1 : 0), album: () => album, titulo: () => { cierra(); titulo(); },
-  async suelda(k) { const r = await juega('soldar', { sem: P.S.universo + P.nivel(k) * 7 + k.length, titulo: P.MEJORAS[k].nombre + ', nivel ' + (P.nivel(k) + 1) }); if (!r.ok) return; P.mejora(k, 0.6 + r.q * 0.8); son.nivel(); aviso(`${P.MEJORAS[k].nombre}: ${Math.round(r.q * 100)}% de finura`, '#f0b64a'); ponNave(); P.guarda(); } };
+  async suelda(k) { const r = await mini('soldar', { sem: P.S.universo + P.nivel(k) * 7 + k.length, titulo: P.MEJORAS[k].nombre + ', nivel ' + (P.nivel(k) + 1) }); if (!r.ok) return; P.mejora(k, 0.6 + r.q * 0.8); son.nivel(); aviso(`${P.MEJORAS[k].nombre}: ${Math.round(r.q * 100)}% de finura`, '#f0b64a'); ponNave(); P.guarda(); } };
 function taller(pest) { G.estado = 'taller'; tuto(''); G.fx.limpia(); G.V = null; if (!LUGARES.some(l => l.id === P.S.base)) P.S.base = P.S.mundo === 'tierra' ? 'taller' : 'base'; P.renuevaEncargos(ctxEncargo()); ponNave(); P.guarda(); abreTaller(api, pest); }
 
 // ── Rampa: tensar y soltar
@@ -89,7 +92,7 @@ async function llega(l) {
   for (const e of S.encargos) if (e.tipo === 'entrega' && !e.hecho && e.lugar === l.id) { if (V.golpes) aviso(`Era ${e.carga}. Era. Otra vez será.`, '#f0532d'); else cumple(e); }
   if (l.base && !(S.bases[S.mundo] || (S.bases[S.mundo] = [])).includes(l.id)) { S.bases[S.mundo].push(l.id); aviso('Base nueva: ya puedes salir desde aquí', '#2aa7a0'); }
   if (l.baliza) return baliza(l, sem, nueva);
-  if (nueva && l.da) { const tipo = DEF ? MINI[l.tipo] || 'tornillos' : MINI_T[l.id] || 'tornillos', r = await juega(tipo, { sem, dif: 1 + S.dist * 0.3, titulo: tipo === 'tornillos' ? CAJAS[sem % CAJAS.length] : undefined }); if (r.ok) { premio = premia(l.da, r.q); v[l.id] = 1; if (hallazgos[l.id]) hallazgos[l.id].visible = false; V.xp += 60 + Math.round(r.q * 40) + (l.maravilla ? 120 : 0); V.hechos.push(l.nombre); son.descubre(); } } else if (nueva) { v[l.id] = 1; V.xp += 40; }
+  if (nueva && l.da) { const tipo = DEF ? MINI[l.tipo] || 'tornillos' : MINI_T[l.id] || 'tornillos', r = await mini(tipo, { sem, dif: 1 + S.dist * 0.3, titulo: tipo === 'tornillos' ? CAJAS[sem % CAJAS.length] : undefined }); if (r.ok) { premio = premia(l.da, r.q); v[l.id] = 1; if (hallazgos[l.id]) hallazgos[l.id].visible = false; V.xp += 60 + Math.round(r.q * 40) + (l.maravilla ? 120 : 0); V.hechos.push(l.nombre); son.descubre(); } } else if (nueva) { v[l.id] = 1; V.xp += 40; }
   if (v[l.id] && l.carta && nueva) { if (DEF) S.cartas.push({ n: l.nombre, t: l.carta }); else S.cartas.push(l.id); if (S.cartas.length > 160) S.cartas.splice(40, 1); } P.guarda(); parada(l, premio, nueva && v[l.id]);
 }
 function parada(l, premio, nueva) {
@@ -102,7 +105,7 @@ function despega(l) { cierra(); const n = G.n, o = objetivo(), N = V3(); let m =
 
 // ── Balizas y final
 async function baliza(l, sem, nueva) {
-  const S = P.S, V = G.V, d = DEF.d, R1 = await juega('radio', { sem, dif: 1 + d * 0.1, titulo: nueva ? 'Orienta la baliza' : 'La baliza sigue encendida' }); if (!R1.ok) return parada(l, null, false); const r = await juega('clave', { texto: d === 12 && S.dist === 11 ? 'Esta vez no es para encender nada. Es para contestar.' : '', demo: S.dist < 2 }); if (!r.ok) return parada(l, null, false);
+  const S = P.S, V = G.V, d = DEF.d, R1 = await mini('radio', { sem, dif: 1 + d * 0.1, titulo: nueva ? 'Orienta la baliza' : 'La baliza sigue encendida' }); if (!R1.ok) return parada(l, null, false); const r = await mini('clave', { texto: d === 12 && S.dist === 11 ? 'Esta vez no es para encender nada. Es para contestar.' : '', demo: S.dist < 2 }); if (!r.ok) return parada(l, null, false);
   G.flash = 0.6; son.descubre(); vibra(1, 1, 600); P.vistos()[l.id] = 1; if (!S.balizas.includes(S.mundo)) S.balizas.push(S.mundo); V.hechos.push('Baliza encendida'); V.xp += nueva ? 250 + d * 20 : 40; cartel('Baliza encendida', DEF.nombre, 4); const avanza = d > S.dist; let premio = null;
   if (nueva) { ganaMat(0, 4 + d); ganaMat(1, 4 + d); premio = premia({ mat: [2, 5 + d] }, (r.q + R1.q) / 2); } if (avanza) S.dist = d; P.guarda(); await new Promise(f => setTimeout(f, 2600));
   if (avanza && d <= 12) { const b = BALIZAS[d - 1]; await historia([{ t: b.t, v: b.v }], b.v); if (d === 12) { S.fin = true; P.guarda(); await historia(FINAL_TEXTO); await historia(EPILOGO); son.nivel(); cartel('Último Cielo', 'Gracias por seguir subiendo.', 6); } else radio(...DESPUES_BALIZA[d - 1]); aviso(`Ya llegas a la distancia ${d + 1}`, '#c79bff'); } else if (avanza) aviso(`Ya llegas a la distancia ${d + 1}`, '#c79bff'); parada(l, premio, nueva);
@@ -114,7 +117,7 @@ let finT = 0, finM = '';
 G.fin = m => { if (G.estado === 'cae' || G.estado === 'flota') return; cierra(); tuto(''); cierraRacha(); if (G.V.g) { G.V.g = null; G.fx.ata(null); } finM = m; if (m === 'casa') return bitacora(m); if (m === 'espacio') { G.estado = 'flota'; finT = P.S.luna ? 2.4 : 5.5; cartel(DEF ? DEF.nombre : '100 kilómetros', DEF ? 'Visto desde fuera' : 'Línea de Kármán', 5); son.descubre(); return; } G.estado = 'cae'; finT = 1.7; if (m === 'roto' || m === 'meteoro' || m === 'lava') { son.roto(); G.tiembla = 1.5; G.flash = 0.4; vibra(1, 1, 700); G.fx.chispa(G.n.p, G.n.v.clone().multiplyScalar(0.3), { n: 60, abre: 60, c: 1, dura: 1.6, t: 1.2 }); G.fx.chispa(G.n.p, V3(0, 6, 0), { n: 30, abre: 30, c: 0, dura: 2, t: 1.6 }); G.modelo.g.visible = false; } };
 async function pasoFin(dt) { finT -= dt; const n = G.n; if (G.estado === 'flota') { n.v.multiplyScalar(1 - dt * 0.3); n.p.addScaledVector(n.v, dt * 0.35); n.q.multiply(new T.Quaternion().setFromAxisAngle(t1.set(0.2, 0.3, 1).normalize(), dt * 0.16)); camaraVuelo(dt); } else if (finM === 'aire') { n.v.y -= 9 * dt; n.p.addScaledVector(n.v, dt); camaraVuelo(dt); } else orbita(dt, 30, 12); if (finT > 0) return; const f = finM, era = G.estado; G.estado = 'quieto'; if (era === 'flota') { ganaMat(2, 4 + P.S.dist); G.V.xp += 60; if (!P.S.luna && !DEF) { P.S.luna = true; G.V.xp += 400; P.guarda(); await historia(LUNA_TEXTO); } } bitacora(f); }
 function bitacora(m) {
-  const S = P.S, V = G.V, a = P.rango(); S.xp += Math.round(V.xp); S.stats.max = DEF ? S.stats.max : Math.max(S.stats.max, V.max); S.stats.dist += V.dist; S.stats.tiempo += V.t; const b = P.rango(), sube = []; for (let i = a + 1; i <= b; i++) { const k = 3 + Math.floor(i * 0.8); S.mats = S.mats.map(x => x + k); sube.push(`${k} de cada material`); if (i % 3 === 2) { const r = P.ganaReliquia((S.universo * 97 + i * 1013) >>> 0, i); if (r) sube.push(r.nombre); } }
+  callaRadio();   const S = P.S, V = G.V, a = P.rango(); S.xp += Math.round(V.xp); S.stats.max = DEF ? S.stats.max : Math.max(S.stats.max, V.max); S.stats.dist += V.dist; S.stats.tiempo += V.t; const b = P.rango(), sube = []; for (let i = a + 1; i <= b; i++) { const k = 3 + Math.floor(i * 0.8); S.mats = S.mats.map(x => x + k); sube.push(`${k} de cada material`); if (i % 3 === 2) { const r = P.ganaReliquia((S.universo * 97 + i * 1013) >>> 0, i); if (r) sube.push(r.nombre); } }
   const ya = S.encargos.filter(e => e.hecho).length; S.encargos = S.encargos.filter(e => !e.hecho); P.renuevaEncargos(ctxEncargo()); P.guarda(); const A = P.umbral(b), B = P.umbral(b + 1), x0 = b > a ? 0 : (S.xp - V.xp - A) / (B - A) * 100, [t, s] = FINES[m] || FINES.casa; G.estado = 'fin'; if (b > a) setTimeout(() => son.nivel(), 500); const o = objetivo();
   panel(`<div class="medio"><div class="hoja"><h2>${t}</h2><p class="gris">${s}</p><div class="cifras"><div><b>${es(km(V.max), km(V.max) < 10 ? 1 : 0)}</b>km de altura</div><div><b>${Math.floor(V.t / 60)}:${String(Math.floor(V.t % 60)).padStart(2, '0')}</b>en el aire</div><div><b>×${V.mejorRacha}</b>mejor racha</div><div><b>${Math.round(V.xp)}</b>asombro</div></div>
     <div class="fila" style="justify-content:space-between"><b>${P.nombreRango(b)}</b>${V.mats.some(Boolean) ? `<span>Traes ${mats(V.mats)}</span>` : ''}</div><div class="rango"><i style="width:${Math.max(0, x0)}%"></i></div>${sube.length ? `<div class="premio"><div><b>Subes de rango</b>${h(sube.join(', '))}</div></div>` : ''}${V.hechos.length ? `<p><b>Hoy:</b> ${h(V.hechos.join(', '))}.</p>` : ''}${ya ? '<p class="gris">Hay encargos nuevos en el tablón.</p>' : ''}<p class="gris">${h(o ? (DEF ? 'La señal de Inés sigue sonando: hay una baliza apagada.' : `La pista sigue: ${o.lema}`) : DEF || S.luna ? CONSEJOS[S.vuelos % CONSEJOS.length] : 'Ya tienes todas sus cartas. Solo queda subir.')}</p>
@@ -125,7 +128,7 @@ function relanza() { if (!P.cabe()) return taller(); son.ok(); aRampa(); }
 
 // ── Viajar entre mundos
 async function viaja(id) {
-  cierra(); limpiaHud(); G.estado = 'quieto'; const tierra = id === 'tierra', r = tierra ? null : destinos(P.S.universo, +id.split('-')[0])[+id.split('-')[1]], d = r ? r.d : 1, c = pinturaDe(), R2 = await juega('salto', { sem: Date.now() % 1e6, dist: d, dura: 24, nave: { a: c.a, b: c.b }, nombre: r ? r.nombre : 'La Tierra', obligado: true });
+  cierra(); limpiaHud(); G.estado = 'quieto'; const tierra = id === 'tierra', r = tierra ? null : destinos(P.S.universo, +id.split('-')[0])[+id.split('-')[1]], d = r ? r.d : 1, c = pinturaDe(), R2 = await mini('salto', { sem: Date.now() % 1e6, dist: d, dura: 24, nave: { a: c.a, b: c.b }, nombre: r ? r.nombre : 'La Tierra', obligado: true });
   await velo.on(r ? r.nombre : 'La Tierra'); const g = R2.luces.map(k => Math.floor(k / 5) + (R2.golpes ? 0 : 1)); g.forEach((k, i) => P.S.mats[i] += k); await cargaMundo(id); ponNave(); taller(); velo.off(); if (DEF) { const pri = P.S.visitas[id] === 1; cartel(DEF.nombre, `${DEF.tipo}. ${DEF.cieloTxt}${DEF.rareza ? '. ' + RAREZAS[DEF.rareza] : ''}`, 5); radio(pri ? 'vega' : 'olmo', SUCESOS[DEF.suceso]); } aviso(`La corriente te deja ${g[0]}, ${g[1]} y ${g[2]} materiales`, '#c79bff');
 }
 
@@ -140,7 +143,7 @@ function mapa() { if (G.estado !== 'pausa') { antesPausa = G.estado; G.estado = 
 
 // ── Fotos
 const ALBUM = 'ultimo-cielo-album'; let album = [], foto = null, dispara = false; try { album = JSON.parse(localStorage.getItem(ALBUM) || '[]'); } catch { album = []; }
-function abreFoto() { const d = t1.copy(G.n.p).sub(cam.position).normalize(); foto = { yaw: Math.atan2(-d.x, -d.z), pit: Math.asin(d.y), z: 50, obj: null, nota: 0, p: cam.position.clone() }; G.estado = 'foto'; son.ok(); tuto(''); }
+function abreFoto() { E.pulsa.l4 = false; const d = t1.copy(G.n.p).sub(cam.position).normalize(); foto = { yaw: Math.atan2(-d.x, -d.z), pit: Math.asin(d.y), z: 50, obj: null, nota: 0, p: cam.position.clone() }; G.estado = 'foto'; son.ok(); tuto(''); }
 function pasoFoto(dt) {
   const f = foto, k = f.z / 50; f.yaw -= E.dx * 0.0019 * k + E.x * dt * 1.2 * k; f.pit = acota(f.pit - E.dy * 0.0019 * k - E.y * dt * 1.1 * k, -1.4, 1.4); f.z = acota(f.z + (E.freno - E.gas + (E.on.abajo ? 1 : 0) - (E.on.arriba ? 1 : 0)) * dt * 34, 9, 72); cP.copy(f.p); cM.copy(f.p).add(t1.set(-Math.sin(f.yaw) * Math.cos(f.pit), Math.sin(f.pit), -Math.cos(f.yaw) * Math.cos(f.pit)).multiplyScalar(50)); cU.set(0, 1, 0); fov = cam.fov = f.z; const q = encuadre(cam); f.obj = q.obj; f.nota = mezcla(f.nota, q.nota, 1 - Math.exp(-dt * 10)); if (q.nota > 0.8 && !f.bien) { f.bien = true; vibra(0, 0.5, 60); } if (q.nota < 0.7) f.bien = false;
   if (E.pulsa.a || E.pulsa.x || E.pulsa.clic) dispara = true; else if (E.pulsa.b || E.pulsa.l4 || E.pulsa.menu) { G.estado = 'vuelo'; foto = null; son.atras(); cP.copy(cam.position); }
@@ -165,7 +168,7 @@ function ensena() { const S = P.S; if ((S.tut || 0) >= PASOS.length || G.estado 
 // ── Bucle
 const activo = () => G.estado === 'vuelo' || G.estado === 'rampa' || G.estado === 'foto'; const pt = [V3(), V3()];
 function paso(dt) {
-  E.vuelo = activo() && !abierto() && !hayMini() && !hayHistoria(); leeEntrada(dt); G.t += dt; let dv = dt; document.body.classList.toggle('vuelo', E.vuelo);
+  E.vuelo = activo() && !abierto() && !hayMini() && !hayHistoria(); leeEntrada(dt); if (window.juego.piloto) window.juego.piloto(E, dt); G.t += dt; let dv = dt; document.body.classList.toggle('vuelo', E.vuelo);
   const ocupado = hayMini() || hayHistoria(); if (hayMini()) pasoMini(dt); else if (hayHistoria()) pasoHistoria(dt); else if (abierto()) pasoPanel(dt); else if (G.estado === 'vuelo' || G.estado === 'rampa') { if (E.pulsa.menu && G.estado === 'vuelo') pausa(); else if (E.pulsa.ver && G.estado === 'vuelo') mapa(); else if ((E.pulsa.l4 || E.pulsa.arriba) && G.estado === 'vuelo' && G.V.t > 1) abreFoto(); }
   const n = G.n; if (!n || !G.M) return;
   if (!ocupado) switch (G.estado) {
@@ -197,5 +200,5 @@ async function arranca() {
 addEventListener('resize', mide); addEventListener('pointerdown', iniciaSonido); addEventListener('keydown', iniciaSonido); addEventListener('visibilitychange', () => { calla(document.hidden); if (document.hidden) { P.guarda(); if (G.estado === 'vuelo' && !abierto()) pausa(); } });
 lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); P.guarda(); });
 // Acceso para las pruebas automáticas (pruebas/partida.cjs)
-window.juego = { G, P, E, paso, pinta, cam, api, taller, viaja, cargaMundo, ponNave, aRampa, lugares: LUGARES, hitoDe, manual: v => { manual = v; }, info: () => ({ estado: G.estado, niv, llamadas: R.info.render.calls, solidos: solidos.length }) }; void usaFisica; void FINAL;
+window.juego = { juega, cierra, hayMini, minijuego, recibe, FIS, nombre: () => DEF?.nombre, techo, ten: () => ten, choque, altura, objetivo, G, P, E, paso, pinta, cam, api, taller, viaja, cargaMundo, ponNave, aRampa, lugares: LUGARES, hitoDe, manual: v => { manual = v; }, info: () => ({ estado: G.estado, niv, llamadas: R.info.render.calls, solidos: solidos.length }) }; void usaFisica; void FINAL;
 arranca().catch(e => { console.error(e); velo.pon('No se ha podido abrir el juego: ' + e.message); });

@@ -11,7 +11,7 @@ export const E = {
   on: {}, pulsa: {}, suelta: {}, modo: 'teclado', deck: false, hayGiro: false, palanca: 0, puntero: null, toque: false,
 };
 export const OPC = { giro: 1, sensGiro: 1, invertir: false, vibra: true, sens: 1 };
-const tecla = {}, raton = { dx: 0, dy: 0, rueda: 0, b: 0 }, tactil = { x: 0, y: 0, gas: 0, on: {}, dx: 0, dy: 0 }; let pend = { dx: 0, dy: 0 }, ultGiro = { x: 0, y: 0, z: 0 }, volX = 0, volY = 0, deckEst = null, orient = null, antes = {}, ang = { i: null, d: null }, padA = { i: null, d: null };
+const tecla = {}, raton = { dx: 0, dy: 0, rueda: 0, b: 0 }, tactil = { x: 0, y: 0, gas: 0, on: {}, dx: 0, dy: 0 }; export const recibe = s => { deckEst = s; E.deck = true; E.hayGiro = true; }; let pend = { dx: 0, dy: 0 }, ultGiro = { x: 0, y: 0, z: 0 }, volX = 0, volY = 0, deckEst = null, orient = null, antes = {}, ang = { i: null, d: null }, padA = { i: null, d: null }, tacA = { i: null, d: null };
 const MAPA = { KeyE: 'a', Enter: 'a', Escape: 'menu', Backspace: 'b', KeyG: 'b', Space: 'x', KeyR: 'y', KeyQ: 'l1', KeyZ: 'l1', KeyX: 'r1', KeyM: 'ver', KeyF: 'l4', KeyC: 'l2', ShiftLeft: 'r2', ShiftRight: 'r2', ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izq', ArrowRight: 'der', KeyT: 'r4', KeyH: 'l5' };
 export function iniciaEntrada(lienzo) {
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; tecla[e.code] = true; E.modo = 'teclado'; if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault(); });
@@ -20,7 +20,7 @@ export function iniciaEntrada(lienzo) {
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { E.modo = 'tactil'; document.body.classList.add('tactil'); } else if (e.target === lienzo) { raton.b |= 1 << e.button; } }); addEventListener('pointerup', e => { raton.b &= ~(1 << e.button); });
   addEventListener('wheel', e => raton.rueda += e.deltaY, { passive: true }); lienzo.addEventListener('contextmenu', e => e.preventDefault());
   // Electron en la Deck: informe completo del mando (ver steamdeck/).
-  if (window.deckHid) window.deckHid.alRecibir(s => { deckEst = s; E.deck = true; E.hayGiro = true; });
+  if (window.deckHid) window.deckHid.alRecibir(recibe);
   addEventListener('deviceorientation', e => { if (e.gamma === null) return; const o = { x: e.gamma, y: e.beta }; if (orient) { pend.dx += (o.x - orient.x) * 9; pend.dy += (o.y - orient.y) * 9; } orient = o; E.hayGiro = true; });
   zonaTactil();
 }
@@ -57,7 +57,7 @@ export function leeEntrada(dt) {
   // Giroscopio: puntero fino y volante con muelle
   const gyx = -(ultGiro.y + ultGiro.z), gyy = -ultGiro.x; if (deckEst && OPC.giro) { dx += gyx * dt * 620 * OPC.sensGiro; dy += gyy * dt * 620 * OPC.sensGiro; volX = acota(volX + gyx * dt * 1.9 * OPC.sensGiro, -1, 1) * Math.exp(-dt * 0.9); volY = acota(volY + gyy * dt * 1.9 * OPC.sensGiro, -1, 1) * Math.exp(-dt * 0.9); } else if (OPC.giro && (pend.dx || pend.dy)) { volX = acota(volX + pend.dx * 0.004, -1, 1); volY = acota(volY + pend.dy * 0.004, -1, 1); dx += pend.dx; dy += pend.dy; } if (!deckEst) { volX *= Math.exp(-dt * 0.9); volY *= Math.exp(-dt * 0.9); } pend.dx = pend.dy = 0;
   // Táctil
-  x += tactil.x; y += tactil.y; for (const b in tactil.on) if (tactil.on[b]) { on[b] = true; if (b === 'r2') gas = 1; if (b === 'l2') freno = 1; } dx += tactil.dx * 1.4; dy += tactil.dy * 1.4; dI += dial('i', tactil.x, tactil.y, 0.5, padA) * (deckEst ? 0 : 1);
+  x += tactil.x; y += tactil.y; for (const b in tactil.on) if (tactil.on[b]) { on[b] = true; if (b === 'r2') gas = 1; if (b === 'l2') freno = 1; } dx += tactil.dx * 1.4; dy += tactil.dy * 1.4; if (!deckEst) dI += dial('i', tactil.x, tactil.y, 0.5, tacA);
   if (E.modo === 'tactil' && E.toque && E.puntero) dD += tactil.dx * 0.012;
   dx += rx * dt * 760; dy += ry * dt * 760; raton.dx = raton.dy = raton.rueda = tactil.dx = tactil.dy = 0;
   E.x = acota(x + (E.vuelo ? volX : 0), -1, 1); E.y = acota(y + (E.vuelo ? volY : 0), -1, 1); E.rx = acota(rx, -1, 1); E.ry = acota(ry, -1, 1); E.gas = gas; E.freno = freno; E.dx = dx * OPC.sens; E.dy = dy * OPC.sens; E.dialI = dI; E.dialD = dD;
