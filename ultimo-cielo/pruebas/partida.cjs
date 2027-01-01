@@ -1,7 +1,7 @@
 // Juega solo en Chromium sin GPU: avanza la simulación a mano y guarda capturas. node pruebas/partida.cjs [carpeta] [guion]
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), out = process.argv[2] || '/tmp/ultimo-cielo'; fs.mkdirSync(out, { recursive: true });
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 800 } }); let fallos = 0;
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: +(process.env.ESCALA || 1) }); let fallos = 0;
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { const t = m.text(); if (/GPU stall|AudioContext|GL Driver/.test(t)) return; fallos++; console.log(m.type(), t.slice(0, 900)); } }); p.on('pageerror', e => { fallos++; console.log('ERR', (e.stack || e.message).slice(0, 900)); });
   await p.goto(process.env.URL || 'http://localhost:8740/'); await p.waitForFunction('window.juego && window.juego.G.estado === "titulo"', { timeout: 90000 }); await p.evaluate(() => juego.manual(true));
   const t = { p, fallos: () => fallos,

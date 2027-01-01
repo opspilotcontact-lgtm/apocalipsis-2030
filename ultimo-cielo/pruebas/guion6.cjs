@@ -6,7 +6,7 @@ module.exports = async t => { const { p } = t;
     window.RES = []; const lim = (v, m = 1) => Math.max(-m, Math.min(m, v)); let a = 0;
     const BOT = {
       tornillos(M, tt) { a -= 0.28; S.pi = S.pd = true; S.pix = S.pdx = Math.cos(a) * 0.8; S.piy = S.pdy = Math.sin(a) * 0.8; S.rt = M.ver.at ? 1 : 0; },
-      radio(M) { const v = M.ver; S.pi = S.pd = true; BOT.i = (BOT.i || 0) + lim((v.ob[0] - v.v[0]) * 9, 0.3); BOT.d = (BOT.d || 0) + lim((v.ob[1] - v.v[1]) * 9, 0.3); S.pix = Math.cos(BOT.i) * 0.8; S.piy = Math.sin(BOT.i) * 0.8; S.pdx = Math.cos(BOT.d) * 0.8; S.pdy = Math.sin(BOT.d) * 0.8; S.ax = v.ob[2] / 1.4; },
+      radio(M) { const v = M.ver; S.pi = S.pd = true; BOT.i = (BOT.i || 0) + lim((v.ob[0] - v.v[0]) * 9, 0.3); BOT.d = (BOT.d || 0) + lim((v.ob[1] - v.v[1]) * 9, 0.3); S.pix = Math.cos(BOT.i) * 0.8; S.piy = Math.sin(BOT.i) * 0.8; S.pdx = Math.cos(BOT.d) * 0.8; S.pdy = Math.sin(BOT.d) * 0.8; S.ax = -v.ob[2] / 1.4; },
       clave(M, tt) { const u = tt - 3.4; S.b = {}; if (u < 0) return; const k = Math.floor(u / 0.5); S.b.a = k < 3 ? u % 0.5 < 0.15 : u < 2.3; },
       soldar(M) { const v = M.ver; S.rt = v.cerca ? 1 : 0; S.gy = -lim(v.ex * 0.06, 3); S.gx = -lim(v.ey * 0.06, 3); },
       eco(M, tt) { const v = M.ver; S.b = {}; if (v.sig >= 0 && Math.floor(tt * 8) % 2) S.b['abxy'[v.sig]] = true; },

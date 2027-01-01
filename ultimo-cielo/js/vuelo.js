@@ -106,9 +106,9 @@ export function paso(n, ctl, dt, viento) {
     let d = 0.00062 * b.alas.arrastre * rho * s * s / m * (1 + ctl.freno * 4) + arrastreInd;
     n.v.addScaledVector(va, -Math.min(d * dt / s, 0.5));
   }
-  if (ctl.freno > 0 && rho < 0.15 && n.litros > 0) {
-    const sp = n.v.length(), a = Math.min(sp, 22 * ctl.freno * (1 - rho / 0.15) * dt);
-    if (sp > 1) { n.v.multiplyScalar(1 - a / sp); n.litros = Math.max(0, n.litros - 0.9 * ctl.freno * dt); }
+  if (ctl.freno > 0 && rho < 0.6 && n.litros > 0) {
+    const sp = n.v.length(), a = Math.min(sp, 24 * ctl.freno * (1 - rho / 0.6) * dt);
+    if (sp > 1) { n.v.multiplyScalar(1 - a / sp); n.litros = Math.max(0, n.litros - 0.9 * ctl.freno * (1 - rho / 0.6) * dt); }
   }
 
   { const sp = n.v.length(); if (sp > 300) n.v.multiplyScalar(1 - Math.min(0.5, (sp - 300) * 1.6 * dt / sp)); }

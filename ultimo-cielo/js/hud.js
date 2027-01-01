@@ -28,9 +28,9 @@ export function pintaHud(o) {
   if (o.foto) return pintaFoto(o);
   sombra();
   // — Marcadores del mundo
-  for (const m of o.marcas) { const d = n.p.distanceTo(m.p), q = aPantalla(m.p, cam); if (q.fuera && !m.fijo) continue; const al = m.fijo ? 1 : acota(1.6 - d / (m.lejos || 2400), 0.25, 1); c.globalAlpha = al * (m.a ?? 1);
+  for (const m of o.marcas) { const d = n.p.distanceTo(m.p), q = aPantalla(m.p, cam); if (q.fuera && !m.fijo) continue; if (!q.fuera && q.y > H - 170 && (q.x > W - 330 || q.x < 250)) q.y = H - 170; const al = m.fijo ? 1 : acota(1.6 - d / (m.lejos || 2400), 0.25, 1); c.globalAlpha = al * (m.a ?? 1);
     if (m.veta) { rombo(q.x, q.y, 7, m.c); c.globalAlpha = 1; continue; }
-    if (q.fuera) { c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.beginPath(); c.moveTo(20, 0); c.lineTo(2, -11); c.lineTo(2, 11); c.closePath(); c.fillStyle = m.c; c.fill(); c.restore(); rombo(q.x - Math.cos(q.a) * 12, q.y - Math.sin(q.a) * 12, 8, m.c); const izq = q.x > W / 2; txt(dist(d), q.x + (izq ? -34 : 34), q.y + 6, 17, CREMA, 700, izq ? 'right' : 'left'); }
+    if (q.fuera) { c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.beginPath(); c.moveTo(20, 0); c.lineTo(2, -11); c.lineTo(2, 11); c.closePath(); c.fillStyle = m.c; c.fill(); c.restore(); rombo(q.x - Math.cos(q.a) * 12, q.y - Math.sin(q.a) * 12, 8, m.c); if (q.y > H - 190 && (q.x > W - 330 || q.x < 250)) q.y = H - 190; const izq = q.x > W / 2; txt(dist(d), q.x + (izq ? -34 : 34), q.y + 6, 17, CREMA, 700, izq ? 'right' : 'left'); }
     else { const yy = q.y - (m.fijo ? 34 : 26); rombo(q.x, yy, m.fijo ? 10 : 7, m.c); if (d > 90) { txt(m.nombre, q.x, yy - 18, m.fijo ? 20 : 17, CREMA, 700, 'center'); txt(dist(d), q.x, yy + 30, 15, CREMA, 600, 'center'); } } c.globalAlpha = 1; }
   // — Objetivo del gancho
   if (o.gancho) { const q = aPantalla(o.gancho.p, cam); if (!q.fuera) { const r = o.gancho.on ? 16 : 22 + Math.sin(t * 8) * 2; for (let k = 0; k < 3; k++) arco(q.x, q.y, r, k * TAU / 3 + t * 1.5, k * TAU / 3 + t * 1.5 + 1.3, o.gancho.on ? ORO : CREMA, 3.5); if (!o.gancho.on && o.gancho.txt) txt(o.gancho.txt, q.x, q.y + 46, 16, CREMA, 700, 'center'); } }

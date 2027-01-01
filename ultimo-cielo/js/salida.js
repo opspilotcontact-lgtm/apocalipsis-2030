@@ -30,7 +30,8 @@ function cobra() { const V = G.V, r = V.racha; if (r.bote > 0.5) { V.xp += r.bot
 export const cierraRacha = cobra;
 function pasoRacha(dt) { const r = G.V.racha; r.golpe += dt; r.gestos = r.gestos.filter(g => (g.t -= dt) > 0); if (r.bote > 0) { r.t -= dt; if (r.t <= 0) cobra(); } }
 export function golpea(dano, motivo) {
-  const { n, V } = G; G.motivo = `${motivo} ${Math.round(dano)}@${n.p.toArray().map(Math.round)}`; if (V.inv > 0 || dano <= 0.5) return; const d = dano / n.resist; n.casco -= d; V.inv = 0.7; if (d > 14) V.golpes++; G.dano = Math.min(0.9, 0.25 + d / 50); G.tiembla = Math.min(1.4, 0.3 + d / 25); son.golpe(acota(d / 40, 0.1, 1)); vibra(acota(d / 30, 0.3, 1), 0.6, 160 + d * 6);
+  const { n, V } = G; G.motivo = `${motivo} ${Math.round(dano)}@${n.p.toArray().map(Math.round)}`; if (V.inv > 0 || dano <= 0.5) return; const d = Math.min(dano / n.resist, 65); n.casco -= d; // ningún golpe rompe de una vez una nave entera
+  V.inv = 0.7; if (d > 14) V.golpes++; G.dano = Math.min(0.9, 0.25 + d / 50); G.tiembla = Math.min(1.4, 0.3 + d / 25); son.golpe(acota(d / 40, 0.1, 1)); vibra(acota(d / 30, 0.3, 1), 0.6, 160 + d * 6);
   if (d > 5 && V.racha.bote > 1) { V.racha.bote *= 0.5; cobra(); aviso('Racha rota', '#f0532d'); } if (n.casco <= 0) { n.casco = 0; G.fin(motivo || 'roto'); } else if (n.casco < 30 && !V.avisoCasco) { V.avisoCasco = true; son.aviso(); aviso('El casco está al límite', '#f0532d'); }
 }
 /** Entrega un hallazgo y devuelve {titulo, texto, c} para enseñarlo. */
@@ -122,7 +123,7 @@ export function vuela(dt) {
   if (n.aire < 0.4 && !V.avisoAire) { V.avisoAire = true; son.aviso(); vibra(0.6, 0.2, 300); } if (n.aire > 0.9) V.avisoAire = false; if (n.aire <= 0) return G.fin('aire');
   if (n.litros <= 0 && !V.seco) { V.seco = true; son.aviso(); aviso('Sin combustible: planea y busca un globo', '#f0532d'); } if (n.litros > 0) V.seco = false;
   // lugares
-  V.cerca = null; let D = 1e9; const fino = densAire() < 0.12, alc = fino ? 290 : 210, vTope = fino ? 130 : 100; for (const l of LUGARES) { const q2 = hitoDe(l).distanceTo(n.p); if (q2 > 420) continue; if (q2 < 300 && !V.visto.has(l.id)) { V.visto.add(l.id); if (!P.vistos()[l.id] && !l.base || l.base && !(S.bases[S.mundo] || []).includes(l.id)) { cartel(l.nombre, l.lema, 4.6); son.descubre(); gesto('Lugar nuevo', 25, 0.5); V.marcas.delete(l.id); } } if (q2 < alc && q2 < D && V.t > 4) { D = q2; V.cerca = l; } }
+  V.cerca = null; let D = 1e9; const fino = 1 - acota((densAire() - 0.1) / 0.3, 0, 1), alc = 210 + 80 * fino, vTope = 100 + 30 * fino; for (const l of LUGARES) { const q2 = hitoDe(l).distanceTo(n.p); if (q2 > 420) continue; if (q2 < 300 && !V.visto.has(l.id)) { V.visto.add(l.id); if (!P.vistos()[l.id] && !l.base || l.base && !(S.bases[S.mundo] || []).includes(l.id)) { cartel(l.nombre, l.lema, 4.6); son.descubre(); gesto('Lugar nuevo', 25, 0.5); V.marcas.delete(l.id); } } if (q2 < alc && q2 < D && V.t > 4) { D = q2; V.cerca = l; } }
   V.accion = V.cerca && !V.g ? sp < vTope ? ['a', P.vistos()[V.cerca.id] || V.cerca.base ? `Aterrizar en ${V.cerca.nombre}` : 'Aterrizar'] : ['l2', 'Frena para aterrizar'] : null; if (V.cerca && sp < vTope && E.pulsa.a) return G.aterriza(V.cerca);
   pasoRacha(dt); revisa();
   if ((V.tRadio -= dt) < 0) { V.tRadio = 0.5; const c = ctxRadio(); for (const r of RADIO) if (!S.radios.includes(r.id) && r.si(c)) { S.radios.push(r.id); radio(r.v, r.t); break; } }
