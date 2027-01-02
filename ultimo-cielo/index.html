@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Último Cielo</title>
+<meta name="claude:search" content="Último Cielo: juego de vuelo y exploración en 3D con aspecto de pintura al gouache. Montas la nave de tu abuela Inés, la lanzas desde una azotea, subes por las capas de la atmósfera y después viajas a planetas generados, cada uno con su cielo, su flora y sus hallazgos. Se juega con mando, Steam Deck, teclado o pantalla táctil.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="css/juego.css">
+</head><body>
+<canvas id="lienzo"></canvas>
+<canvas id="hud"></canvas>
+<div id="tactil"><div class="stick"><i></i></div>
+  <div class="tb der"><button data-b="y">Pulso</button><button data-b="b">Gancho</button><button data-b="x" class="g">Turbo</button><button data-b="r2" class="g rojo">Gas</button><button data-b="a">Acción</button></div>
+  <div class="tb arr"><button data-b="menu">Pausa</button><button data-b="ver">Mapa</button><button data-b="l4">Foto</button></div>
+  <div class="tb izq"><button data-b="l1">⟲</button><button data-b="l2">Freno</button><button data-b="r1">⟳</button></div></div>
+<div id="capa"></div>
+<div id="radio" aria-live="polite"></div>
+<div id="avisos" aria-live="polite"></div>
+<div id="cartel" aria-live="polite"></div>
+<div id="tuto"></div>
+<div id="fiesta"></div>
+<div id="historia"></div>
+<canvas id="mini"></canvas>
+<div id="velo" class="on"><div class="carga"><b>Último Cielo</b><div class="barra"><i></i></div><span>Mezclando pinturas</span></div></div>
+<script type="module" src="js/juego.js"></script>
+</body></html>

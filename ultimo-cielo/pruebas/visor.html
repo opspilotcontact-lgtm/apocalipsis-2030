@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Visor</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="module">
+// Visor de desarrollo: coloca la cámara donde quieras sin jugar.
+import { T, preparaPintura, crearCielo, ajustaPaleta, Lienzo, U } from '../js/pintura.js';
+import { crearMundo, nivelTormenta } from '../js/mundo.js';
+preparaPintura();
+const cv = document.getElementById('c'), R = new T.WebGLRenderer({ canvas: cv, antialias: false }); R.outputColorSpace = T.LinearSRGBColorSpace; R.shadowMap.enabled = true; R.setPixelRatio(1); R.setSize(innerWidth, innerHeight, false);
+const esc = new T.Scene(), cam = new T.PerspectiveCamera(58, innerWidth / innerHeight, 0.5, 60000), L = new Lienzo(R); L.medida(innerWidth, innerHeight); L.pon(2); esc.add(crearCielo());
+let M; window.carga = async def => { if (M) M.libera(); const t = performance.now(); M = await crearMundo(esc, def); return Math.round(performance.now() - t); };
+window.foto = (ojo, mira, t = 20, f) => { cam.position.set(...ojo); cam.lookAt(...mira); cam.updateMatrixWorld(); const o = cam.position; U.uT.value = t; ajustaPaleta(o, nivelTormenta(o)); U.uFaro.value.set(...ojo, f ? 1 : 0); U.uFaroD.value.set(mira[0]-ojo[0], mira[1]-ojo[1], mira[2]-ojo[2]).normalize(); if (f) { U.uPulso.value.set(...mira, 120); U.uPulF.value = 1; } const jug = { p: new T.Vector3(...mira), v: new T.Vector3() }; for (let i = 0; i < 3; i++) M.actualiza(t + i * 0.016, 0.016, o, jug.p); L.pinta(esc, cam); return { llamadas: R.info.render.calls, tri: R.info.render.triangles }; };
+window.listo = true;
+</script>

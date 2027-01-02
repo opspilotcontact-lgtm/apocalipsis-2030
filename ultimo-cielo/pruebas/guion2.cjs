@@ -1,0 +1,5 @@
+// El piloto automático juega la Tierra entera: mide cuántos vuelos hacen falta y busca atascos.
+const piloto = require('./piloto.cjs');
+module.exports = async t => { const { p } = t; await piloto(p);
+  await p.evaluate(() => document.querySelector('[data-k=nueva]').click()); const T0 = Date.now(); let e; while (Date.now() - T0 < (+process.env.SEG || 50) * 1000) { e = await t.pasa(20, '() => juego.P.S.luna && juego.G.estado === "taller"'); await p.waitForTimeout(5); if (await p.evaluate(() => juego.P.S.luna && juego.G.estado === 'fin')) break; }
+  t.log(e); { let a = '', c = 0; for (const l of await p.evaluate(() => juego.reg)) { const k = l.split(' ').slice(2, 6).join(' '); if (k === a) { c++; continue; } if (c) t.log('   … ' + c + ' iguales'); c = 0; a = k; t.log(l); } if (c) t.log('   … ' + c + ' iguales'); } t.log(await p.evaluate(() => ({ v: juego.P.vistos('tierra'), o: juego.objetivo()?.id, piezas: juego.P.S.piezas, build: juego.P.S.build, peso: juego.P.limitePeso(), xp: juego.P.S.xp, enc: juego.P.S.encargos.map(e => e.txt), rel: juego.P.S.reliquias.length, luna: juego.P.S.luna }))); };
