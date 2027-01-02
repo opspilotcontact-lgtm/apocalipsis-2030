@@ -2,7 +2,7 @@
 import { T } from './pintura.js';
 import { Molde, luz, tono, C } from './molde.js';
 import { materialLuz } from './pintura.js';
-import { altura, ISLAS, anim, fotos, solidos, choque, hazGeo, MATERIALES, DEF, usaVida } from './mundo.js';
+import { altura, ISLAS, anim, fotos, solidos, choque, hazGeo, MATERIALES, DEF, usaVida, enVia } from './mundo.js';
 import { G, gesto, ganaMat, premia } from './salida.js';
 import { LUGARES } from './lugares.js';
 import { FIS, TECHO, ejes } from './vuelo.js';
@@ -29,7 +29,7 @@ export function vida(esc, mat, matD, def) {
   const suelta = (m, mt = mat) => { const g = new T.Group(), k = m.malla(mt); k.frustumCulled = false; k.castShadow = false; g.add(k); g.visible = false; esc.add(g); return g; };
   Z = { def, agua, bandadas: [], barcos: [], correos: [], gente: [], ovejas: [], saltos: [], paseos: [], ev: null, mar: [], t: 0 };
   const costa = (rmin, rmax) => { for (let k = 0; k < 40; k++) { const a = r() * TAU, d = entre(r, rmin, rmax), x = Math.cos(a) * d, z = Math.sin(a) * d; if (altura(x, z) < -8 && altura(x + 90, z) < -6 && altura(x - 90, z) < -6 && altura(x, z + 90) < -6 && altura(x, z - 90) < -6) return [x, z]; } return null; };
-  const prado = (cx, cz, R, hmax = 130) => { for (let k = 0; k < 30; k++) { const a = r() * TAU, d = Math.sqrt(r()) * R, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, h = altura(x, z); if (h > 5 && h < hmax && Math.abs(altura(x + 7, z) - h) < 2.6 && Math.abs(altura(x, z + 7) - h) < 2.6 && choque(A.set(x, h + 4, z), N) > 2.2) return V3(x, h, z); } return null; };
+  const prado = (cx, cz, R, hmax = 130) => { for (let k = 0; k < 30; k++) { const a = r() * TAU, d = Math.sqrt(r()) * R, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, h = altura(x, z); if (h > 5 && h < hmax && Math.abs(altura(x + 7, z) - h) < 2.6 && Math.abs(altura(x, z + 7) - h) < 2.6 && !enVia(x, z) && choque(A.set(x, h + 4, z), N) > 2.2) return V3(x, h, z); } return null; };
   const centros = def ? [...Array(7)].map(() => { const a = r() * TAU, d = entre(r, 250, 1900); return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: 320 }; }) : ISLAS.slice(0, 9).map(i => ({ x: i.x, z: i.z, r: i.r }));
 
   // Bandadas en uve (y la migración, que usa las mismas plumas)

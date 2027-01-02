@@ -2,7 +2,7 @@
 import { T, U } from './pintura.js';
 import * as P from './partida.js';
 import { E, OPC, vibra, boton } from './entrada.js';
-import { paso, ejes, FIS, TECHO, km, densidad } from './vuelo.js';
+import { paso, pasoPosado, ejes, FIS, TECHO, km, densidad } from './vuelo.js';
 import { choque, viento, nivelTormenta, sobreOla, TERMICAS, globitos, aros, ballenas, meteoros, hallazgos, fotos, vetasLista, MATERIALES, DEF } from './mundo.js';
 import { LUGARES, SUELTOS } from './lugares.js';
 import { PIEZAS, PINTURAS } from './piezas.js';
@@ -10,6 +10,7 @@ import { RADIO, RESCATADOS } from './historia.js';
 import { aviso, cartel, radio } from './ui.js';
 import { son } from './sonido.js';
 import { acota, paso01, mezcla } from './ruido.js';
+import { antesDePosar, toca, despuesDePosar, plaza } from './posado.js';
 import { pasoVida, preparaVida, marcasVida, ganchosVida, finVida } from './vida.js';
 
 /** Estado compartido con juego.js. */
@@ -95,18 +96,19 @@ export function vuela(dt) {
   const { n, V, fx } = G, S = P.S; V.t += dt; V.inv = Math.max(0, V.inv - dt); let e = ejes(n); const mar = !DEF || (DEF.agua && DEF.mar !== null), lava = DEF && DEF.mar === 1;
   ctl.x = curva(E.x); ctl.y = curva(E.y) * (OPC.invertir ? -1 : 1); if (E.pulsa.l5 || E.pulsa.l3) { E.palanca = E.palanca > 0.05 ? 0 : 1; aviso(E.palanca ? 'Crucero: gas fijo' : 'Crucero apagado'); } ctl.gas = Math.max(E.gas, E.palanca); ctl.freno = E.freno; ctl.turbo = E.on.x ? 1 : 0;
   if (E.on.x && n.turbo > 0.02 && !V.turboAnt) { son.lanza(); vibra(0.7, 0.9, 200); } V.turboAnt = n.enTurbo; if (n.enTurbo) { V.usoTurbo = (V.usoTurbo || 0) + dt; vibra(0.12, 0.35, 50); }
-  if ((E.pulsa.l1 || E.pulsa.r1) && n.roll <= 0.3) { n.roll = Math.PI * 2; n.rollDir = E.pulsa.l1 ? -1 : 1; V.toneles++; son.tonel(); vibra(0.25, 0.5, 130); if (V.t - V.tTonel > 1.6) V.raspa > 0.25 ? gesto('Tonel rasante', 16, 0.7) : gesto('Tonel', 3, 0.15); V.tTonel = V.t; }
+  antesDePosar(ctl, dt);
+  if ((E.pulsa.l1 || E.pulsa.r1) && n.roll <= 0.3 && !V.pos) { n.roll = Math.PI * 2; n.rollDir = E.pulsa.l1 ? -1 : 1; V.toneles++; son.tonel(); vibra(0.25, 0.5, 130); if (V.t - V.tTonel > 1.6) V.raspa > 0.25 ? gesto('Tonel rasante', 16, 0.7) : gesto('Tonel', 3, 0.15); V.tTonel = V.t; }
   // física en pasos cortos
-  viento(n.p, W, G.t); const k = Math.max(1, Math.ceil(dt * 90)), ant = V.antP || (V.antP = n.p.clone()); ant.copy(n.p); for (let i = 0; i < k; i++) paso(n, ctl, dt / k, W); V.dist += n.v.length() * dt; e = ejes(n); if (n.suelta) { n.suelta = false; son.suelta(); aviso('Acelerador suelto'); fx.chispa(n.p, n.v, { n: 20, abre: 30, c: 1 }); }
+  viento(n.p, W, G.t); const k = Math.max(1, Math.ceil(dt * 90)), ant = V.antP || (V.antP = n.p.clone()); ant.copy(n.p); for (let i = 0; i < k; i++) if (V.pos) { pasoPosado(n, ctl, dt / k, W, V.pos.alto, V.pos.rueda); toca(choque(n.p, N), N); } else paso(n, ctl, dt / k, W); V.dist += n.v.length() * dt; e = ejes(n); if (n.suelta) { n.suelta = false; son.suelta(); aviso('Acelerador suelto'); fx.chispa(n.p, n.v, { n: 20, abre: 30, c: 1 }); }
   const sp = n.v.length(), y = n.p.y;
   // suelo, rocas y mar
   const d = choque(n.p, N); let cerca = d;
-  if (d < 2.5) { const vn = n.v.dot(N); n.p.addScaledVector(N, 2.5 - d); if (vn < 0) { n.v.addScaledVector(N, -vn * 1.4); n.v.multiplyScalar(0.93); golpea(Math.max(0, -vn - 8) * 1.1, 'roto'); fx.chispa(a.copy(n.p).addScaledVector(N, -2), n.v, { n: 8, abre: 22, c: 1, t: 0.4 }); if (n.v.lengthSq() > 64) orienta(b.copy(n.v).addScaledVector(N, 8), acota(-vn / 30, 0.08, 0.6)); } V.toco = 0.3; if (V.g && V.g.tipo === 'roca') V.g.L = Math.min(V.g.L, n.p.distanceTo(V.g.pos)); }
+  if (d < 2.5 && !(V.pos && N.y > 0.78)) { const vn = n.v.dot(N); n.p.addScaledVector(N, 2.5 - d); if (vn < 0) { n.v.addScaledVector(N, -vn * 1.4); n.v.multiplyScalar(0.93); golpea(Math.max(0, -vn - 8) * 1.1, 'roto'); fx.chispa(a.copy(n.p).addScaledVector(N, -2), n.v, { n: 8, abre: 22, c: 1, t: 0.4 }); if (n.v.lengthSq() > 64) orienta(b.copy(n.v).addScaledVector(N, 8), acota(-vn / 30, 0.08, 0.6)); } V.toco = 0.3; if (V.g && V.g.tipo === 'roca') V.g.L = Math.min(V.g.L, n.p.distanceTo(V.g.pos)); }
   if (mar && y < 400) { cerca = Math.min(cerca, y); if (y < 2.2) { const vy = n.v.y; n.p.y = 2.2; if (vy < 0) { n.v.y = Math.min(-vy * 0.45 + 2, 16); n.v.x *= 0.985; n.v.z *= 0.985; golpea(lava ? 12 : Math.max(0, -vy - 13) * 1.2, lava ? 'lava' : 'agua'); son.pase(); vibra(0.3, 0.4, 70); if (e.f.y < 0.05) orienta(b.set(n.v.x, Math.max(n.v.y, 6), n.v.z), 0.12); } V.toco = 0.3; } if (y < 9 && sp > 25) fx.chispa(a.set(n.p.x, 0.6, n.p.z), b.set(n.v.x * 0.25, 9, n.v.z * 0.25), { n: 2, abre: 14, dura: 0.7, t: 0.7, c: lava ? 1 : 0 }); }
   const ola = sobreOla(n.p); if (ola !== null && ola < 22 && ola > -24) { cerca = Math.min(cerca, Math.max(3, Math.abs(ola))); if (ola < 7) n.v.y += (7 - ola) * 3.2 * dt; if (!V.ola) { V.ola = true; gesto('Surf de hielo', 8, 0.5); } } else V.ola = false;
-  V.toco = Math.max(0, V.toco - dt); V.quieto = V.toco > 0 && sp < 15 ? V.quieto + dt : Math.max(0, V.quieto - dt); if (V.quieto > 1.5) return G.fin(mar && y < 6 ? 'agua' : 'posado');
+  V.toco = Math.max(0, V.toco - dt); V.quieto = V.toco > 0 && sp < 15 ? V.quieto + dt : Math.max(0, V.quieto - dt); if (V.quieto > (V.pos ? 4 : 1.5)) return G.fin(mar && y < 6 ? 'agua' : 'posado');
   // rasante: el susto carga el turbo
-  const ra = sp > 38 && V.toco <= 0 ? paso01(20, 5, cerca) : 0; V.raspa = mezcla(V.raspa, ra, 1 - Math.exp(-dt * 9)); if (V.raspa > 0.08) { V.raspado += dt; n.turbo = Math.min(1, n.turbo + V.raspa * 0.27 * n.kTurbo * dt); const r = V.racha; if (V.raspado > 0.5) { r.bote += V.raspa * 7 * r.mult * dt; r.mult = Math.min(10, r.mult + V.raspa * 0.22 * dt); r.t = Math.max(r.t, r.T * 0.7); V.mejorRacha = Math.max(V.mejorRacha, Math.floor(r.mult)); } vibra(0, V.raspa * 0.35, 40); }
+  const ra = sp > 38 && V.toco <= 0 && !V.pos ? paso01(20, 5, cerca) : 0; V.raspa = mezcla(V.raspa, ra, 1 - Math.exp(-dt * 9)); if (V.raspa > 0.08) { V.raspado += dt; n.turbo = Math.min(1, n.turbo + V.raspa * 0.27 * n.kTurbo * dt); const r = V.racha; if (V.raspado > 0.5) { r.bote += V.raspa * 7 * r.mult * dt; r.mult = Math.min(10, r.mult + V.raspa * 0.22 * dt); r.t = Math.max(r.t, r.T * 0.7); V.mejorRacha = Math.max(V.mejorRacha, Math.floor(r.mult)); } vibra(0, V.raspa * 0.35, 40); }
   n.turbo = Math.min(1, n.turbo + 0.012 * n.kTurbo * dt * (DEF && DEF.suceso === 'aurora' ? 8 : 1));
   pasoGancho(dt, e); pasoPulso(dt);
   // recoger al paso
@@ -125,8 +127,8 @@ export function vuela(dt) {
   if (n.aire < 0.4 && !V.avisoAire) { V.avisoAire = true; son.aviso(); vibra(0.6, 0.2, 300); } if (n.aire > 0.9) V.avisoAire = false; if (n.aire <= 0) return G.fin('aire');
   if (n.litros <= 0 && !V.seco) { V.seco = true; son.aviso(); aviso('Sin combustible: planea y busca un globo', '#f0532d'); } if (n.litros > 0) V.seco = false;
   // lugares
-  V.cerca = null; let D = 1e9; const fino = 1 - acota((densAire() - 0.1) / 0.3, 0, 1), alc = 210 + 80 * fino, vTope = 100 + 30 * fino; for (const l of LUGARES) { const q2 = hitoDe(l).distanceTo(n.p); if (q2 > 420) continue; if (q2 < 300 && !V.visto.has(l.id)) { V.visto.add(l.id); if (!P.vistos()[l.id] && !l.base || l.base && !(S.bases[S.mundo] || []).includes(l.id)) { cartel(l.nombre, l.lema, 4.6); son.descubre(); gesto('Lugar nuevo', 25, 0.5); V.marcas.delete(l.id); } } if (q2 < alc && q2 < D && V.t > 4) { D = q2; V.cerca = l; } }
-  V.accion = V.cerca && !V.g ? sp < vTope ? ['a', P.vistos()[V.cerca.id] || V.cerca.base ? `Aterrizar en ${V.cerca.nombre}` : 'Aterrizar'] : ['l2', 'Frena para aterrizar'] : null; if (V.cerca && sp < vTope && E.pulsa.a) return G.aterriza(V.cerca); pasoVida(dt); if (G.estado !== 'vuelo') return; if (V.enBazar && !V.cerca && E.pulsa.a) return G.bazar();
+  V.cerca = null; let D = 1e9; const fino = 1 - acota((densAire() - 0.1) / 0.3, 0, 1), alc = 340 + 40 * fino; for (const l of LUGARES) { const q2 = hitoDe(l).distanceTo(n.p); if (q2 > 420) continue; if (q2 < 300 && !V.visto.has(l.id)) { V.visto.add(l.id); if (!P.vistos()[l.id] && !l.base || l.base && !(S.bases[S.mundo] || []).includes(l.id)) { cartel(l.nombre, l.lema, 4.6); son.descubre(); gesto('Lugar nuevo', 25, 0.5); V.marcas.delete(l.id); } } if (q2 < alc && q2 < D && V.t > 4) { D = q2; V.cerca = l; } }
+  if (V.pos) { despuesDePosar(dt); if (G.estado !== 'vuelo') return; } { const pl = V.cerca && plaza(V.cerca), dx = pl ? pl.x - n.p.x : 0, dz = pl ? pl.z - n.p.z : 0; V.accion = pl && !V.g && !V.pos && V.noPos <= 0 && e.f.x * dx + e.f.z * dz > 0.5 * Math.hypot(dx, dz) ? n.p.y < pl.y - 6 ? ['r2', 'Sube: la pista queda más arriba'] : ['l2', P.S.stats.posados < 3 || P.vistos()[V.cerca.id] || V.cerca.base ? `Mantén para reducir y posarte${P.vistos()[V.cerca.id] || V.cerca.base ? ' en ' + V.cerca.nombre : ''}` : 'Reduce para posarte'] : null; } pasoVida(dt); if (G.estado !== 'vuelo') return; if (V.enBazar && !V.pos && E.pulsa.a) return G.bazar();
   pasoRacha(dt); revisa();
   if ((V.tRadio -= dt) < 0) { V.tRadio = 0.5; const c = ctxRadio(); for (const r of RADIO) if (!S.radios.includes(r.id) && r.si(c)) { S.radios.push(r.id); radio(r.v, r.t); break; } }
   for (const [id, m] of V.marcas) if (V.t > m.hasta || (m.veta && m.veta.ida)) V.marcas.delete(id);

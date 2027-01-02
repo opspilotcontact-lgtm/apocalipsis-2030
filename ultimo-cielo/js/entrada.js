@@ -10,7 +10,7 @@ export const E = {
   incl: 0, cab: 0,       // inclinación de la consola: lateral y adelante/atrás (-1..1)
   on: {}, pulsa: {}, suelta: {}, modo: 'teclado', deck: false, hayGiro: false, palanca: 0, puntero: null, toque: false,
 };
-export const OPC = { giro: 1, sensGiro: 1, invertir: false, vibra: true, sens: 1 };
+export const OPC = { giro: 1, sensGiro: 1, invertir: false, vibra: true, sens: 1, posado: 1 };
 const tecla = {}, raton = { dx: 0, dy: 0, rueda: 0, b: 0 }, tactil = { x: 0, y: 0, gas: 0, on: {}, dx: 0, dy: 0 }; export const recibe = s => { deckEst = s; E.deck = true; E.hayGiro = true; }; let pend = { dx: 0, dy: 0 }, ultGiro = { x: 0, y: 0, z: 0 }, volX = 0, volY = 0, deckEst = null, orient = null, antes = {}, ang = { i: null, d: null }, padA = { i: null, d: null }, tacA = { i: null, d: null };
 const MAPA = { KeyE: 'a', Enter: 'a', Escape: 'menu', Backspace: 'b', KeyG: 'b', Space: 'x', KeyR: 'y', KeyQ: 'l1', KeyZ: 'l1', KeyX: 'r1', KeyM: 'ver', KeyF: 'l4', KeyC: 'l2', ShiftLeft: 'r2', ShiftRight: 'r2', ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izq', ArrowRight: 'der', KeyT: 'r4', KeyH: 'l5' };
 export function iniciaEntrada(lienzo) {

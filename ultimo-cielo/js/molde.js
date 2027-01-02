@@ -105,6 +105,7 @@ export class Molde {
   }
   /** Pista de aterrizaje pintada. */
   pista(x, y, z, r, c = '#f7ead0', aro = '#e0523a') {
+    this.plaza = { x, y, z, r };
     this.cil(x, y - 1, z, r, r * 1.04, 2, '#b98e68', 24).cil(x, y + 0.05, z, r * 0.94, r * 0.94, 0.2, c, 24).cil(x, y + 0.12, z, r * 0.72, r * 0.72, 0.2, aro, 24).cil(x, y + 0.19, z, r * 0.56, r * 0.56, 0.2, c, 24);
     for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; this.bola(x + Math.cos(a) * r * 0.97, y + 0.5, z + Math.sin(a) * r * 0.97, 0.55, luz('#ffd27a'), 0.55, 0.55, 6, 5); }
     return this;

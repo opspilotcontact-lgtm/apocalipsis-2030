@@ -1,7 +1,7 @@
 // Física de vuelo. Sin pantalla ni DOM: se puede probar con `npm test`.
-import { Vector3, Quaternion } from '../vendor/three.module.min.js';
+import { Vector3, Quaternion, Euler } from '../vendor/three.module.min.js';
 import { PIEZAS, pesoDe } from './piezas.js';
-import { acota, paso01 } from './ruido.js';
+import { acota, paso01, mezcla } from './ruido.js';
 
 export const TECHO = 6400;
 /** Física del mundo actual. Cada planeta la cambia. */
@@ -118,9 +118,28 @@ export function paso(n, ctl, dt, viento) {
   n.p.addScaledVector(n.v, dt);
 
   // — Aire para respirar
-  n.aire = (FIS.tierra ? y > b.cabina.aireMax : b.cabina.aireMax < 1e8) ? Math.max(0, n.aire - dt / n.pulmon) : Math.min(1, n.aire + dt / 4);
+  respira(n, dt);
   return n;
 }
+
+/** Vuelo de posado: tren y flaps fuera. La nave va despacio, se hunde más cuanto menos corre y el stick decide la bajada.
+ *  Sin aire responde tarde: hay que frenar y corregir antes. suelo: metros hasta lo que hay debajo; rueda: ya está tocando. */
+export const POSADO = { entra: 120, vuelta: 58, ideal: [13, 27], tope: 60, pierde: 11.5, contacto: 2.05 };
+const eu = new Euler();
+export function pasoPosado(n, ctl, dt, viento, suelo = 99, rueda = false) {
+  const { b } = n, m = Math.sqrt(n.masa / 42), fino = 1 - paso01(0.1, 0.4, densidad(n.p.y)), g = acota(FIS.g / 12, 0.8, 1.35); ejes(n); n.roll = 0; n.alfa = 0; n.enTurbo = false; n.autoridad = 1;
+  const s0 = Math.hypot(n.v.x, n.v.z), suave = 1 - Math.exp(-dt * 3.4); let rumbo = Math.atan2(-f.x, -f.z), cab = Math.asin(acota(f.y, -1, 1)), lado = Math.atan2(-r.y, u.y);
+  rumbo -= ctl.x * (rueda ? 1.1 * Math.min(1, s0 / 7) : 0.85) * dt; cab += ((rueda ? 0 : ctl.y * (ctl.y > 0 ? 0.30 : 0.42) - 0.02) - cab) * suave; lado += ((rueda ? 0 : ctl.x * 0.42) - lado) * suave; n.q.setFromEuler(eu.set(cab, rumbo, -lado, 'YXZ')); ejes(n);
+  const gas = n.litros > 0 ? ctl.gas : 0; n.emp = gas; n.litros = Math.max(0, n.litros - (b.motor.gasto * FIS.gasto * gas * 0.6 + (fino > 0.5 && s0 > 2 ? 0.5 * ctl.freno : 0)) * dt);
+  // velocidad: el freno manda; sin tocar nada, la nave pierde la prisa sola
+  let a = gas * 20 / m - ctl.freno * (rueda ? 26 : s0 > 40 ? 26 : mezcla(7, 15, paso01(14, 24, s0))) - Math.sin(cab) * 11 * g - (rueda ? 3.5 : s0 > 26 ? Math.min(8, 1 + (s0 - 26) * 0.35) : 1); const s = Math.max(rueda ? 0 : mezcla(8, 2, fino), s0 + a * dt);
+  // la marcha gira hacia el morro: enseguida con aire, tarde en el vacío
+  let hx = -Math.sin(rumbo), hz = -Math.cos(rumbo); if (s0 > 2 && !rueda) { const k = 1 - Math.exp(-dt * mezcla(3.4, 1.15, fino)), x = mezcla(n.v.x / s0, hx, k), z = mezcla(n.v.z / s0, hz, k), l = Math.hypot(x, z) || 1; hx = x / l; hz = z / l; } n.v.x = hx * s; n.v.z = hz * s;
+  const cojin = suelo < 7 ? 0.72 + 0.28 * Math.max(0, suelo) / 7 : 1, cae = mezcla(Math.min(15, 2.4 * (20 / Math.max(s, 8)) ** 2), 2.5, fino) * g * cojin; n.v.y += ((rueda ? -2 : s * Math.sin(cab) * (cab > 0 ? acota((s - 6) / 22, 0.25, 1) : 1.05) - cae) - n.v.y) * (1 - Math.exp(-dt * mezcla(3.0, 1.6, fino)));
+  n.perdida = !rueda && fino < 0.5 && s < POSADO.pierde; n.p.addScaledVector(n.v, dt); if (viento && !rueda) { const w = viento.length(); if (w > 0.01) n.p.addScaledVector(viento, Math.min(1, 7 / w) * 0.4 * dt); }
+  respira(n, dt * 0.5); return n; // posándote respiras con calma: el aire dura el doble
+}
+function respira(n, dt) { const { cabina } = n.b; n.aire = (FIS.tierra ? n.p.y > cabina.aireMax : cabina.aireMax < 1e8) ? Math.max(0, n.aire - dt / n.pulmon) : Math.min(1, n.aire + dt / 4); }
 
 /** Vuelo simulado a pleno gas desde una rampa: estima hasta dónde llega el montaje. */
 export function techo(build, yBase = 130, mods) {

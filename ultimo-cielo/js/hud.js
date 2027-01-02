@@ -1,6 +1,6 @@
 // Instrumentos de vuelo y mapa, pintados en un lienzo 2D sobre el mundo.
 import { T, dobla } from './pintura.js';
-import { CAPAS, FIS, km, TECHO } from './vuelo.js';
+import { CAPAS, POSADO, FIS, km, TECHO } from './vuelo.js';
 import { altura, RADIO, MATERIALES, DEF } from './mundo.js';
 import { LUGARES } from './lugares.js';
 import { acota, paso01, mezcla } from './ruido.js';
@@ -25,7 +25,7 @@ const dist = d => d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFi
 const COLS = ['#8fd3e8', '#5b9fdc', '#3f6fc0', '#2b3f86'];
 export function pintaHud(o) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(e, 0, 0, e, 0, 0); c.lineCap = c.lineJoin = 'round'; const { n, t, cam } = o; tac = document.body.classList.contains('tactil');
-  if (o.foto) return pintaFoto(o);
+  if (o.foto) return pintaFoto(o); if (o.nota) return pintaNota(o.nota);
   sombra();
   // — Marcadores del mundo
   for (const m of o.marcas) { const d = n.p.distanceTo(m.p), q = aPantalla(m.p, cam); if (q.fuera && !m.fijo) continue; if (!q.fuera && q.y > H - 170 && (q.x > W - 330 || q.x < 250)) q.y = H - 170; const al = m.fijo ? 1 : acota(1.6 - d / (m.lejos || 2400), 0.25, 1); c.globalAlpha = al * (m.a ?? 1);
@@ -43,18 +43,19 @@ export function pintaHud(o) {
     txt(lit < 0.18 ? 'SECO' : 'DEPÓSITO', x, y + 32, 12, baja ? ORO : CREMA, 700, 'center'); txt('TURBO', x, y + R + 16, 13, TURQ, 800, 'center');
     const hx = x + 104; for (let i = 0; i < 5; i++) { const k = n.casco / 20 - i; rec(hx, y + 34 - i * 19, 30, 13, 4, 'rgba(15,47,58,.75)'); if (k > 0) rec(hx, y + 34 - i * 19, 30 * Math.min(1, k), 13, 4, n.casco < 40 ? ROJO : CREMA); } sombra(); txt('CASCO', hx + 15, y + 68, 13, CREMA, 700, 'center'); }
   // — Altura y velocidad
-  { const x = tac ? 480 : W - 44, y = tac ? W < H ? 212 : 190 : H - 62, K = km(n.p.y); txt(K < 10 ? K.toFixed(1).replace('.', ',') : Math.round(K), x - 42, y, 74, CREMA, 800, 'right'); txt('km', x, y, 26, CREMA, 700, 'right'); txt(`${Math.round(n.v.length() * 3.6)} km/h`, x, y + 32, 22, CREMA, 600, 'right'); if (o.palanca > 0.02) { rec(x - 190, y + 17, 64, 9, 5, 'rgba(15,47,58,.7)'); rec(x - 190, y + 17, 64 * o.palanca, 9, 5, ORO); }
+  { const x = tac ? 480 : W - 44, y = tac ? W < H ? 212 : 190 : H - 62, K = km(n.p.y); txt(K < 10 ? K.toFixed(1).replace('.', ',') : Math.round(K), x - 42, y, 74, CREMA, 800, 'right'); txt('km', x, y, 26, CREMA, 700, 'right'); if (!o.posado) txt(`${Math.round(n.v.length() * 3.6)} km/h`, x, y + 32, 22, CREMA, 600, 'right'); if (o.palanca > 0.02) { rec(x - 190, y + 17, 64, 9, 5, 'rgba(15,47,58,.7)'); rec(x - 190, y + 17, 64 * o.palanca, 9, 5, ORO); }
     if (n.aire < 0.98) { const r = 24; arco(x - 24, y - 110, r, 0, TAU, 'rgba(15,47,58,.7)', 8); arco(x - 24, y - 110, r, -Math.PI / 2, -Math.PI / 2 + TAU * n.aire, n.aire < 0.4 ? ROJO : '#9fe3ff', 8); txt('O₂', x - 24, y - 103, 18, CREMA, 800, 'center'); txt(n.aire < 0.5 ? 'Baja: no hay aire' : 'Poco aire', x - 62, y - 103, 19, CREMA, 700, 'right'); } }
   // — Racha
   if (o.racha.bote > 0.5) { const r = o.racha, x = W / 2, y = 62, s = 1 + paso01(0.25, 0, r.golpe) * 0.25; c.save(); c.translate(x, y); c.scale(s, s); txt(`${Math.round(r.bote)}`, -6, 0, 42, CREMA, 800, 'right'); txt(`×${r.mult.toFixed(1).replace('.0', '').replace('.', ',')}`, 8, 0, 42, r.mult >= 5 ? ORO : TURQ, 900); c.restore(); rec(x - 90, y + 12, 180, 7, 4, 'rgba(15,47,58,.55)'); rec(x - 90, y + 12, 180 * acota(r.t / r.T, 0, 1), 7, 4, r.mult >= 5 ? ORO : TURQ); r.gestos.forEach((g, i) => { c.globalAlpha = acota(g.t, 0, 1); txt(g.txt, x, y + 46 + i * 24, 20, CREMA, 700, 'center'); }); c.globalAlpha = 1; }
   // — Lo que está pasando
-  if (o.suceso) { c.font = '700 22px Jost'; const s = o.suceso, w = Math.max(200, c.measureText(s.txt).width + 44), x = W / 2 - w / 2, y = H - (tac ? 300 : 172); nada(); c.globalAlpha = 0.88; rec(x, y, w, 46, 14, TINTA); c.globalAlpha = 1; rec(x + 14, y + 36, w - 28, 4, 2, 'rgba(255,244,224,.25)'); rec(x + 14, y + 36, (w - 28) * acota(s.k, 0, 1), 4, 2, s.k < 0.25 ? ROJO : '#ff9ad6'); txt(s.txt, W / 2, y + 27, 22, CREMA, 700, 'center'); sombra(); }
+  if (o.suceso) { c.font = '700 22px Jost'; const s = o.suceso, w = Math.max(200, c.measureText(s.txt).width + 44), x = W / 2 - w / 2, y = H - (tac ? 300 : o.posado ? 300 : 172); nada(); c.globalAlpha = 0.88; rec(x, y, w, 46, 14, TINTA); c.globalAlpha = 1; rec(x + 14, y + 36, w - 28, 4, 2, 'rgba(255,244,224,.25)'); rec(x + 14, y + 36, (w - 28) * acota(s.k, 0, 1), 4, 2, s.k < 0.25 ? ROJO : '#ff9ad6'); txt(s.txt, W / 2, y + 27, 22, CREMA, 700, 'center'); sombra(); }
   // — Peticiones de botón
   if (o.accion) { c.font = '700 24px Jost'; const w = c.measureText(o.accion).width + 84, x = W / 2 - w / 2, y = H * 0.70; nada(); rec(x, y, w, 50, 25, CREMA); rec(x + 8, y + 8, 46, 34, 17, TINTA); txt(o.boton, x + 31, y + 33, o.boton.length > 2 ? 14 : 21, CREMA, 800, 'center'); txt(o.accion, x + 66, y + 33, 24, TINTA, 700); sombra(); }
   if (o.tension !== null && o.tension !== undefined) rampa(o);
   if (o.pulsoT > 0) arco(W - 66, tac ? 250 : 128, 19, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - o.pulsoT), TURQ, 5);
   o.mats.forEach((m, i) => { if (!m) return; const x = W - 48 - i * 78; const ym = tac ? 170 : 58; rombo(x - 30, ym, 9, MATERIALES[i].c); txt(m, x - 14, ym + 8, 23, CREMA, 800); });
-  if (n.perdida && Math.sin(t * 14) > 0) txt('PÉRDIDA: BAJA EL MORRO', W / 2, H * 0.60, 26, '#ffb39a', 800, 'center'); nada();
+  if (o.posado) posado(o);
+  if (n.perdida && !o.posado && Math.sin(t * 14) > 0) txt('PÉRDIDA: BAJA EL MORRO', W / 2, H * 0.60, 26, '#ffb39a', 800, 'center'); nada();
 }
 /** La subida entera en una tira: capas, lugares vistos y récord. */
 function altimetro(o) {
@@ -64,6 +65,27 @@ function altimetro(o) {
   if (o.record > 60) { const yy = Y(o.record); c.beginPath(); c.moveTo(x - 9, yy); c.lineTo(x + 9, yy); c.strokeStyle = ORO; c.lineWidth = 3; c.stroke(); }
   if (o.previsto > 60 && o.previsto < top - 60) { const yy = Y(o.previsto); c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x - 14, yy); c.lineTo(x + 30, yy); c.strokeStyle = TURQ; c.lineWidth = 3; c.stroke(); c.setLineDash([]); if (Math.abs(yy - Y(n.p.y)) > 22) txt('Hoy', x + 34, yy + 5, 15, TURQ, 700); }
   const yy = Y(n.p.y); c.beginPath(); c.moveTo(x + 7, yy); c.lineTo(x + 25, yy - 9); c.lineTo(x + 25, yy + 9); c.closePath(); c.fillStyle = ROJO; c.fill(); if (tt) { const k = CAPAS.find(q => n.p.y < q.y1) || CAPAS[3]; txt(k.nombre, x + 32, yy + 6, 18, CREMA, 700); }
+}
+/** Reloj de posado: velocidad a la izquierda, caída a la derecha y la pista vista desde arriba, con el punto donde vas a tocar. */
+function posado(o) {
+  const q = o.posado, { n, t } = o, v = tac && W < H, x = W / 2, y = v ? H * 0.615 : H - 112, R = 66, s = n.v.length(), ba = Math.max(0, -n.v.y), A = Math.PI, arr = 0.86, k0 = acota(q.k, 0, 1), COL = ['#8df5b5', ORO, ROJO]; nada(); c.globalAlpha = k0 * 0.86; c.beginPath(); c.arc(x, y, R + 30, 0, TAU); c.fillStyle = TINTA; c.fill(); c.globalAlpha = k0;
+  // velocidad: 0 a 60 m/s, franja buena en verde. Caída: 0 a 14 m/s, buena por debajo de 5
+  const I = POSADO.ideal.map(k => k / POSADO.tope), g = (a, b, col, an) => arco(x, y, R + 14, Math.min(a, b), Math.max(a, b), col, an); g(A - arr, A + arr, 'rgba(255,244,224,.16)', 11); g(-arr, arr, 'rgba(255,244,224,.16)', 11); if (!q.rueda) g(velA(I[0], A, arr), velA(I[1], A, arr), COL[0], 11); g(arr - 5 / 14 * arr * 2, arr, COL[0], 11); g(-arr, -arr + 0.5 * arr * 2, 'rgba(240,83,45,.75)', 11);
+  const aguja = (a, col) => { c.beginPath(); c.moveTo(x + Math.cos(a) * (R + 3), y + Math.sin(a) * (R + 3)); c.lineTo(x + Math.cos(a) * (R + 26), y + Math.sin(a) * (R + 26)); c.strokeStyle = TINTA; c.lineWidth = 10; c.stroke(); c.strokeStyle = col; c.lineWidth = 5; c.stroke(); }; aguja(velA(s / POSADO.tope, A, arr), CREMA); aguja(arr - acota(ba / 14, 0, 1) * arr * 2, CREMA);
+  // planta: la pista fija en el centro, girada con tu rumbo
+  const f = ejesXZ(n), E = 46 / (q.pl.r * 3.4), P = (X, Z) => { const dx = X - q.pl.x, dz = Z - q.pl.z, a = (-dx * f.z + dz * f.x) * E, b = (dx * f.x + dz * f.z) * E, l = Math.hypot(a, b), k = l > R - 8 ? (R - 8) / l : 1; return [x + a * k, y - b * k, k]; };
+  c.save(); c.beginPath(); c.arc(x, y, R, 0, TAU); c.clip(); c.fillStyle = 'rgba(255,244,224,.07)'; c.fillRect(x - R, y - R, R * 2, R * 2); { const a = P(q.pl.x + q.ex * 400, q.pl.z + q.ez * 400); c.setLineDash([4, 7]); c.beginPath(); c.moveTo(x, y); c.lineTo(a[0], a[1]); c.strokeStyle = 'rgba(255,207,116,.75)'; c.lineWidth = 4; c.stroke(); c.setLineDash([]); } arco(x, y, q.pl.r * E, 0, TAU, CREMA, 3.5); arco(x, y, q.pl.r * E * 0.3, 0, TAU, 'rgba(255,244,224,.6)', 2);
+  const na = P(n.p.x, n.p.z); c.beginPath(); c.moveTo(na[0], na[1] - 9); c.lineTo(na[0] + 7, na[1] + 7); c.lineTo(na[0], na[1] + 3); c.lineTo(na[0] - 7, na[1] + 7); c.closePath(); c.fillStyle = CREMA; c.fill(); if (q.cae && !q.rueda) { const z = P(q.cae.x, q.cae.z), r = 7 + Math.sin(t * 9) * 1.2; arco(z[0], z[1], r, 0, TAU, TINTA, 7); arco(z[0], z[1], r, 0, TAU, COL[q.col], 3.5); } c.restore(); sombra();
+  txt(Math.round(s * 3.6), x - R - 42, y + 2, 32, CREMA, 800, 'right'); txt('km/h', x - R - 42, y + 24, 16, CREMA, 600, 'right'); txt(q.rueda ? 'En el suelo' : `${Math.max(0, Math.round(n.p.y - q.pl.y - 2))} m`, x + R + 42, y + 2, q.rueda ? 22 : 32, CREMA, 800); if (!q.rueda) txt(ba > 7 ? 'caída fuerte' : ba > 5 ? 'cae rápido' : 'cae suave', x + R + 42, y + 24, 16, ba > 7 ? '#ffb39a' : ba > 5 ? ORO : '#bdf7d3', 700);
+  const u = o.guia; if (u && u.txt) { const Y = y - R - 52, T1 = u.tecla; c.font = '700 22px Jost'; const w = c.measureText(u.txt).width + (T1 ? 74 : 36), X = x - w / 2; nada(); c.globalAlpha = k0; rec(X, Y - 30, w, 44, 22, u.mal ? ROJO : CREMA); if (T1) { rec(X + 7, Y - 24, 42, 32, 16, TINTA); txt(T1, X + 28, Y - 1, T1.length > 2 ? 13 : 19, CREMA, 800, 'center'); } txt(u.txt, X + (T1 ? 58 : 18), Y - 1, 22, u.mal ? '#fff' : TINTA, 700); sombra(); } c.globalAlpha = 1; nada();
+}
+const velA = (k, A, arr) => A - arr + acota(k, 0, 1) * arr * 2, fxz = { x: 0, z: -1 }; function ejesXZ(n) { v.set(0, 0, -1).applyQuaternion(n.q); const l = Math.hypot(v.x, v.z) || 1; fxz.x = v.x / l; fxz.z = v.z / l; return fxz; }
+function estrella(x, y, r, col, borde) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.46 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); if (col) { c.fillStyle = col; c.fill(); } c.strokeStyle = borde; c.lineWidth = 4; c.stroke(); }
+/** La nota al pararte: tres estrellas y qué ha contado en cada una. */
+function pintaNota(p) {
+  const q = p.nota, x = W / 2, y = H * (W < H ? 0.24 : 0.22), sal = paso01(0, 0.25, p.t) * paso01(p.dura, p.dura - 0.25, p.t); nada(); c.globalAlpha = sal * 0.82; rec(x - 262, y - 116, 524, 252, 34, TINTA); c.globalAlpha = sal; sombra(); txt(q.txt, x, y - 58, 42, CREMA, 900, 'center');
+  for (let i = 0; i < 3; i++) { const k = paso01(0.25 + i * 0.28, 0.45 + i * 0.28, p.t), on = i < q.est, X = x + (i - 1) * 84, Y = y + (i === 1 ? -6 : 4); estrella(X, Y, 32, 'rgba(15,47,58,.6)', 'rgba(255,244,224,.55)'); if (on && k > 0) estrella(X, Y, 32 * (0.4 + 0.6 * k + Math.sin(k * Math.PI) * 0.45), ORO, '#fff4e0'); }
+  const F = [['Toque', q.toque, q.botes ? 'con bote' : `${q.baja.toFixed(1).replace('.', ',')} m/s`], ['Centro', q.centro, `a ${Math.round(q.D)} m`], ['Entrada', q.entrada, q.entrada > 0.9 ? 'por la senda' : q.entrada > 0.3 ? 'casi' : 'a tu aire']]; F.forEach(([a, b, t], i) => { const X = x + (i - 1) * 150, Y = y + 74; txt(a, X, Y, 20, CREMA, 800, 'center'); nada(); rec(X - 50, Y + 10, 100, 9, 5, 'rgba(15,47,58,.75)'); rec(X - 50, Y + 10, Math.max(9, 100 * b * paso01(0.2, 0.9, p.t)), 9, 5, b > 0.75 ? '#8df5b5' : b > 0.4 ? ORO : ROJO); sombra(); txt(t, X, Y + 40, 17, CREMA, 600, 'center'); }); c.globalAlpha = 1; nada();
 }
 function rampa(o) { const x = W / 2, y = tac && W < H ? H * 0.22 : H - 58, w = 420, k = o.tension; nada(); rec(x - w / 2 - 8, y - 8, w + 16, 42, 21, TINTA); rec(x - w / 2, y, w, 26, 13, 'rgba(255,244,224,.16)'); rec(x - w / 2 + w * o.zona[0], y, w * (o.zona[1] - o.zona[0]), 26, 6, ORO); if (k > 0.01) rec(x - w / 2, y + 5, Math.max(16, w * k), 16, 8, k > o.zona[1] ? ROJO : TURQ); sombra(); txt(k > 0.05 ? 'Suelta en la franja dorada' : o.pista, x, y - 24, 24, CREMA, 700, 'center'); }
 function pintaFoto(o) {

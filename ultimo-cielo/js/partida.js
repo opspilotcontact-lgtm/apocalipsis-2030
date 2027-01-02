@@ -8,8 +8,8 @@ const CLAVE = 'ultimo-cielo-1';
 export const nueva = (universo = 1 + Math.floor(Math.random() * 9e5)) => ({
   v: 1, universo, mundo: 'tierra', base: 'taller', vuelos: 0, piezas: Object.values(INICIO), refuerzos: 0, pinturas: ['bermellon'], pintura: 'bermellon', mezclas: [], build: { ...INICIO },
   visto: {}, bases: { tierra: ['taller'] }, visitas: {}, mats: [0, 0, 0], nivel: {}, reliquias: [], puestas: [], fotos: {}, encargos: null, xp: 0, cartas: [], radios: [], balizas: [], dist: 0, luna: false, fin: false, nEncargo: 0,
-  evo: {}, hito: 0, estreno: [], sucesos: {}, rival: 0, tesoro: null, nTesoro: 0, montadas: Object.values(INICIO),
-  stats: { max: 0, dist: 0, tiempo: 0, ballenas: 0, rachas: 0, rescates: 0 }, opc: {},
+  evo: {}, hito: 0, estreno: [], sucesos: {}, rival: 0, tesoro: null, nTesoro: 0, montadas: Object.values(INICIO), posados: {},
+  stats: { max: 0, dist: 0, tiempo: 0, ballenas: 0, rachas: 0, rescates: 0, posados: 0, plumas: 0 }, opc: {},
 });
 export let S = nueva();
 export const pon = s => { S = s; };
@@ -93,7 +93,7 @@ const QUIEN = ['Vega', 'Bruno', 'Olmo', 'Doña Remedios', 'El Club de Cometas', 
 const PAQUETE = ['una tarta de tres pisos', 'un acordeón', 'dos pollitos dormidos', 'un reloj que no debe pararse', 'una carta de amor', 'un jarrón ya pegado una vez', 'una maqueta de faro', 'sopa', 'un gato que no quería venir'];
 export function generaEncargo(ctx, n = S.nEncargo++) {
   const r = azar((S.universo * 31 + n * 7919) >>> 0), L = rango(), el = a => a[Math.floor(r() * a.length)], k = 1 + L * 0.18 + S.dist * 0.15, mat = Math.floor(r() * 3);
-  const tipos = ['recoge', 'altura', 'rasante', 'racha', 'toneles']; if (ctx.lugares.length > 1) tipos.push('entrega', 'entrega', 'foto'); if (ctx.aros) tipos.push('aros', 'aros'); if (ctx.ballenas) tipos.push('ballena');
+  const tipos = ['recoge', 'altura', 'rasante', 'racha', 'toneles']; if (ctx.lugares.length > 1) tipos.push('entrega', 'entrega', 'foto'); if (ctx.aros) tipos.push('aros', 'aros'); if (ctx.ballenas) tipos.push('ballena'); if (S.stats.posados > 2) tipos.push('pluma');
   const t = el(tipos), e = { id: 'e' + n, tipo: t, quien: el(QUIEN), hecho: 0, paga: [0, 0, 0], xp: Math.round((60 + r() * 50) * k) }; e.paga[mat] = Math.round((4 + r() * 4) * k); e.paga[(mat + 1) % 3] = Math.round(r() * 3 * k);
   const cien = (v, q) => Math.round(v / q) * q;
   if (t === 'recoge') { e.meta = 6 + Math.floor(r() * 5 + Math.min(L, 10) * 0.6); e.txt = `Recoge ${e.meta} materiales en un solo vuelo`; }
@@ -101,6 +101,7 @@ export function generaEncargo(ctx, n = S.nEncargo++) {
   if (t === 'rasante') { e.meta = 15 + Math.floor(r() * 20); e.txt = `Vuela rasante ${e.meta} segundos en un vuelo`; }
   if (t === 'racha') { e.meta = 4 + Math.floor(r() * 4) + Math.floor(Math.min(L, 10) / 3); e.txt = `Consigue una racha de ×${e.meta}`; }
   if (t === 'toneles') { e.meta = 5 + Math.floor(r() * 7); e.txt = `Haz ${e.meta} toneles en un vuelo`; }
+  if (t === 'pluma') { e.meta = 1; e.txt = 'Posa la nave como una pluma: tres estrellas en cualquier pista'; }
   if (t === 'aros') { e.meta = 6 + Math.floor(r() * 7); e.txt = `Cruza ${e.meta} aros seguidos sin dejar pasar 12 segundos`; }
   if (t === 'ballena') { e.meta = 20 + Math.floor(r() * 20); e.txt = `Viaja ${e.meta} segundos con una ballena (cerca o con el gancho)`; }
   if (t === 'foto') { const l = el(ctx.lugares); e.lugar = l.id; e.meta = 1; e.txt = `Fotografía de cerca: ${l.nombre}`; }
