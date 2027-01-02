@@ -39,8 +39,10 @@ La lista completa está en *Opciones → Controles* y cambia sola según lo que 
 
 - **Tierra:** 15 lugares en cuatro capas con física, arte y mapa propios. Las piezas se encuentran, nunca se compran.
 - **Estrellas:** mundos generados a partir de la semilla de tu partida, con mares o sin ellos, anillos, varias lunas, soles raros, agujeros negros, mundos a oscuras, galaxias cercanas y vegetación distinta.
+- **Un cielo habitado:** bandadas, barcos, aviones de correo, gente con cometas, rebaños y delfines que reaccionan a tu paso. En vuelo saltan nueve encuentros (persecuciones, rescates, incendios, lluvias de estrellas, un mapa del tesoro, carreras contra la Condesa…) y el Bazar, un dirigible donde comerciar sin aterrizar.
 - **Siete minijuegos**, pensados para los controles de la Deck.
-- **Progreso sin techo:** mejoras, reliquias, encargos, rangos, cuaderno, álbum de fotos.
+- **Mejoras que se ven:** ocho sistemas que cambian la forma de la nave cada tres niveles, con una ventaja a elegir en cada cambio. La mesa de trabajo enseña hasta dónde llegarás y qué lugares quedan a tiro antes de gastar nada.
+- **Progreso sin techo:** hitos de potencia, reliquias, encargos, rangos, cuaderno, álbum de fotos.
 - **Historia:** la conversación de Inés, baliza a baliza, con final. Después se sigue explorando.
 
 Los mundos no se acaban, pero sus ingredientes sí son limitados: con muchas horas empezarás a reconocer familias. Añadir familias nuevas en `js/planetas.js` y `js/mundo.js` es la forma más directa de alargarlo.
@@ -55,6 +57,8 @@ JavaScript en módulos y three.js, sin compilación. La simulación (`vuelo.js`,
 | `js/vuelo.js`, `js/piezas.js` | Física y piezas de la nave |
 | `js/salida.js` | Un vuelo: choques, rachas, aterrizajes, gancho |
 | `js/mundo.js`, `js/planetas.js` | Terreno, vida, cielo y generación de mundos |
+| `js/vida.js`, `js/bazar.js` | Animales, gente, encuentros y el dirigible mercader |
+| `js/mejoras.js`, `js/taller.js` | Mesa de mejoras, torre de altura y taller |
 | `js/pintura.js` | El acabado de gouache |
 | `js/minijuegos.js` | Los siete minijuegos |
 | `js/entrada.js` | Teclado, mando, táctil y Deck en un solo estado |
@@ -70,6 +74,7 @@ node pruebas/partida.cjs capturas pruebas/guion1.cjs   # primer vuelo
 node pruebas/partida.cjs capturas pruebas/guion2.cjs   # un piloto juega la campaña de la Tierra
 UNI=11 DESDE=3 node pruebas/partida.cjs capturas pruebas/guion3.cjs   # mundos lejanos
 node pruebas/partida.cjs capturas pruebas/guion6.cjs   # gana los siete minijuegos
+node pruebas/partida.cjs capturas pruebas/guion8.cjs   # los nueve encuentros y la fauna
 node pruebas/movil.cjs capturas v                      # móvil con toques (v vertical, h horizontal)
 node pruebas/deck.cjs                                  # versión de Deck con un mando simulado
 ```

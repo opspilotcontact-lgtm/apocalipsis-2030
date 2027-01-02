@@ -10,9 +10,10 @@ import { RADIO, RESCATADOS } from './historia.js';
 import { aviso, cartel, radio } from './ui.js';
 import { son } from './sonido.js';
 import { acota, paso01, mezcla } from './ruido.js';
+import { pasoVida, preparaVida, marcasVida, ganchosVida, finVida } from './vida.js';
 
 /** Estado compartido con juego.js. */
-export const G = { estado: 'carga', n: null, V: null, M: null, modelo: null, fx: null, cam: null, t: 0, tiembla: 0, dano: 0, flash: 0, fin: () => {}, aterriza: () => {} };
+export const G = { estado: 'carga', n: null, V: null, M: null, modelo: null, fx: null, cam: null, t: 0, tiembla: 0, dano: 0, flash: 0, fin: () => {}, aterriza: () => {}, bazar: () => {} };
 const N = new T.Vector3(), W = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), q = new T.Quaternion(), m4 = new T.Matrix4(), CERO = new T.Vector3(), ctl = { x: 0, y: 0, gas: 0, freno: 0, turbo: 0 };
 const curva = v => Math.sign(v) * Math.pow(Math.abs(v), 1.35), es = (v, d = 0) => v.toFixed(d).replace('.', ',');
 export const clave = s => DEF ? `${s.id}@${DEF.visita}` : s.id;
@@ -22,7 +23,7 @@ export function nuevaSalida() {
   for (const g of globitos) { g.usado = -999; if (g.casa) g.p.copy(g.casa); } for (const r of aros) r.usado = -99;
   const S = P.S; S.vuelos++;
   G.V = { t: 0, max: 0, dist: 0, mats: [0, 0, 0], xp: 0, hechos: [], toneles: 0, aros: 0, arosSeg: 0, tAro: -99, ballena: 0, raspado: 0, mejorRacha: 1, toco: 0, quieto: 0, inv: 0, marcas: new Map(), visto: new Set(), pulso: null, tPulso: 0, g: null, mira: null, tMira: 0, raspa: 0, tTonel: -9, golpes: 0, accion: null, cerca: null, tRadio: 0, tut: 0, term: 0, rayo: 3, record: S.stats.max, recDicho: false,
-    racha: { bote: 0, mult: 1, t: 0, T: 6, golpe: 9, gestos: [] } };
+    racha: { bote: 0, mult: 1, t: 0, T: 6, golpe: 9, gestos: [] } }; preparaVida();
 }
 // ── Racha: cada gesto suma al bote; si paras, se cobra; si chocas, se pierde la mitad.
 export function gesto(txt, v, m = 0.5) { const r = G.V.racha; r.bote += v * r.mult; r.mult = Math.min(10, r.mult + m); r.T = Math.max(3.4, 6.2 - r.mult * 0.26); r.t = r.T; r.golpe = 0; if (txt) { r.gestos.unshift({ txt, t: 1.6 }); if (r.gestos.length > 3) r.gestos.pop(); } G.V.mejorRacha = Math.max(G.V.mejorRacha, Math.floor(r.mult)); }
@@ -55,19 +56,20 @@ function coge(tipo, o) {
   const { n, V } = G;
   if (tipo === 'veta') { if (o.ida) return; o.ida = true; const k = o.n + (Math.random() < (n.mods.suerte || 1) - 1 ? 1 : 0); ganaMat(o.m, k); son.coge(V.racha.mult | 0); vibra(0.1, 0.4, 50); G.fx.chispa(o.p, a.copy(n.v).multiplyScalar(0.6), { n: 10, abre: 30, c: o.m === 0 ? 1 : o.m === 1 ? 2 : 3, t: 0.5 }); gesto(`+${k} ${MATERIALES[o.m].nombre.toLowerCase()}`, 2, 0.2); }
   else if (tipo === 'globo') { if (o.usado > -900) return; o.usado = G.t; n.litros = Math.min(n.b.deposito.litros, n.litros + Math.max(20, n.b.deposito.litros * 0.35)); son.globo(); vibra(0.2, 0.5, 90); G.fx.chispa(o.p, a.copy(n.v).multiplyScalar(0.5), { n: 14, abre: 40, c: 0 }); aviso('Combustible', '#2f8ba0'); }
+  else if (tipo === 'vida') o.coge();
   else if (tipo === 'suelto') { const id = clave(o); if (P.vistos()[id]) return; P.vistos()[id] = 1; if (hallazgos[o.id]) hallazgos[o.id].visible = false; const r = premia(o.da); son.caja(); vibra(0.5, 0.8, 200); cartel(r.titulo, o.nombre, 3); gesto(o.nombre, 30, 1); if (o.da.rescate) { P.S.stats.rescates++; radio('vega', [RESCATADOS[(P.S.stats.rescates * 3) % RESCATADOS.length]]); } }
 }
 // ── Gancho
 const DIRS = [[0, 0], [0, 0.45], [0.4, 0.3], [-0.4, 0.3], [0, 0.95], [0.9, 0.35], [-0.9, 0.35]];
 function buscaGancho(e) {
   const { n } = G; let m = null, pt = -9; const cand = (p, tipo, o, max, txt, plus = 0) => { a.copy(p).sub(n.p); const d = a.length(); if (d > max || d < 5) return; const k = a.dot(e.f) / d; if (k < 0.66) return; const s = k * 2 - d / max * 0.7 + plus; if (s > pt) { pt = s; m = { tipo, o, p, txt }; } }, R = 210 * (n.b.util.iman ? 1.5 : 1) * (n.mods.iman || 1);
-  for (const v of vetasLista) if (!v.ida) cand(v.p, 'veta', v, R, 'Atraer'); for (const g of globitos) if (g.usado < -900) cand(g.p, 'globo', g, R, 'Atraer', n.litros < n.b.deposito.litros * 0.5 ? 0.6 : 0); for (const s of SUELTOS) if (!P.vistos()[clave(s)] && hallazgos[s.id]) cand(hallazgos[s.id].position, 'suelto', s, R, 'Atraer', 1); for (const w of ballenas) cand(w.g.position, 'ballena', w, 330 + w.r, 'Agarrarse', 0.3);
+  for (const v of vetasLista) if (!v.ida) cand(v.p, 'veta', v, R, 'Atraer'); for (const g of globitos) if (g.usado < -900) cand(g.p, 'globo', g, R, 'Atraer', n.litros < n.b.deposito.litros * 0.5 ? 0.6 : 0); for (const s of SUELTOS) if (!P.vistos()[clave(s)] && hallazgos[s.id]) cand(hallazgos[s.id].position, 'suelto', s, R, 'Atraer', 1); for (const w of ballenas) cand(w.g.position, 'ballena', w, 330 + w.r, 'Agarrarse', 0.3); for (const w of ganchosVida()) cand(w.p, 'vida', w, R * 0.75, 'Atrapar', 1.2);
   if (!m || pt < 1.0) { for (const [x, y] of DIRS) { b.copy(e.f).addScaledVector(e.r, x + E.x * 0.3).addScaledVector(e.u, y).normalize(); let t = 8; for (let i = 0; i < 16 && t < 230; i++) { a.copy(n.p).addScaledVector(b, t); const d = choque(a, N); if (d < 2) { if (N.y < 0.75 && a.y > 12 && t > 26) { m = { tipo: 'roca', p: a.clone(), txt: 'Columpiarse' }; } break; } t += Math.min(Math.max(d, 3), 45); } if (m && m.tipo === 'roca') break; } }
   return m;
 }
 function pasoGancho(dt, e) {
   const { n, V } = G; if (!V.g) { if ((V.tMira -= dt) <= 0) { V.tMira = 0.12; V.mira = buscaGancho(e); } if (E.pulsa.b) { if (!V.mira) { son.no(); return; } const m = V.mira, d = n.p.distanceTo(m.p); if (m.tipo === 'globo' && !m.o.casa) m.o.casa = m.o.p.clone(); son.gancho(); vibra(0.4, 0.6, 90); V.g = { ...m, L: d, giro: 0, t: 0, ant: new T.Vector3().copy(n.p).sub(m.p).normalize(), p0: m.p, pos: new T.Vector3().copy(m.p), vis: n.p.clone() }; if (m.tipo === 'ballena') { P.S.stats.ballenas++; son.ballena(); gesto('¡Ballena!', 20, 1); } } return; }
-  const g = V.g; g.t += dt; const iman = g.tipo === 'veta' || g.tipo === 'globo' || g.tipo === 'suelto';
+  const g = V.g; g.t += dt; const iman = g.tipo !== 'ballena' && g.tipo !== 'roca';
   if (iman) { g.pos.lerp(n.p, 1 - Math.exp(-dt * (4 + g.t * 18))); g.p0.copy(g.pos); if (g.pos.distanceTo(n.p) < 7 || g.t > 1.1) { coge(g.tipo, g.o); V.g = null; G.fx.ata(null); return; } G.fx.ata(n.p, g.pos); return; }
   if (g.tipo === 'ballena') g.pos.copy(g.o.g.position); const A = g.pos; a.copy(A).sub(n.p); let d = a.length(); a.divideScalar(d); const min = g.tipo === 'ballena' ? g.o.r + 26 : 24; g.L = Math.max(min, Math.min(g.L, d + 4) - 15 * dt);
   if (d > g.L) { const k = d - g.L; n.p.addScaledVector(a, Math.min(k, 70 * dt)); b.copy(n.v); if (g.tipo === 'ballena') b.sub(g.o.v); const rad = b.dot(a); if (rad < 0) n.v.addScaledVector(a, -rad); const s = n.v.length(); if (s < 165 && s > 5) n.v.multiplyScalar(1 + 15 * dt / s); n.v.y += FIS.g * 0.45 * dt; }
@@ -124,7 +126,7 @@ export function vuela(dt) {
   if (n.litros <= 0 && !V.seco) { V.seco = true; son.aviso(); aviso('Sin combustible: planea y busca un globo', '#f0532d'); } if (n.litros > 0) V.seco = false;
   // lugares
   V.cerca = null; let D = 1e9; const fino = 1 - acota((densAire() - 0.1) / 0.3, 0, 1), alc = 210 + 80 * fino, vTope = 100 + 30 * fino; for (const l of LUGARES) { const q2 = hitoDe(l).distanceTo(n.p); if (q2 > 420) continue; if (q2 < 300 && !V.visto.has(l.id)) { V.visto.add(l.id); if (!P.vistos()[l.id] && !l.base || l.base && !(S.bases[S.mundo] || []).includes(l.id)) { cartel(l.nombre, l.lema, 4.6); son.descubre(); gesto('Lugar nuevo', 25, 0.5); V.marcas.delete(l.id); } } if (q2 < alc && q2 < D && V.t > 4) { D = q2; V.cerca = l; } }
-  V.accion = V.cerca && !V.g ? sp < vTope ? ['a', P.vistos()[V.cerca.id] || V.cerca.base ? `Aterrizar en ${V.cerca.nombre}` : 'Aterrizar'] : ['l2', 'Frena para aterrizar'] : null; if (V.cerca && sp < vTope && E.pulsa.a) return G.aterriza(V.cerca);
+  V.accion = V.cerca && !V.g ? sp < vTope ? ['a', P.vistos()[V.cerca.id] || V.cerca.base ? `Aterrizar en ${V.cerca.nombre}` : 'Aterrizar'] : ['l2', 'Frena para aterrizar'] : null; if (V.cerca && sp < vTope && E.pulsa.a) return G.aterriza(V.cerca); pasoVida(dt); if (G.estado !== 'vuelo') return; if (V.enBazar && !V.cerca && E.pulsa.a) return G.bazar();
   pasoRacha(dt); revisa();
   if ((V.tRadio -= dt) < 0) { V.tRadio = 0.5; const c = ctxRadio(); for (const r of RADIO) if (!S.radios.includes(r.id) && r.si(c)) { S.radios.push(r.id); radio(r.v, r.t); break; } }
   for (const [id, m] of V.marcas) if (V.t > m.hasta || (m.veta && m.veta.ida)) V.marcas.delete(id);
@@ -133,7 +135,7 @@ export function vuela(dt) {
 export function marcas() {
   const { V, n } = G, L = [...V.marcas.values()], o = objetivo(), v = P.vistos(); if (o) L.push({ p: hitoDe(o), nombre: V.visto.has(o.id) || V.marcas.has(o.id) ? o.nombre : DEF ? 'Señal de Inés' : 'Luz dorada', c: '#ffcf74', fijo: true });
   if (o) { const i = L.findIndex(m => m.p === hitoDe(o) && !m.fijo); if (i >= 0) L.splice(i, 1); } for (const e of P.S.encargos) if (e.tipo === 'entrega' && !e.hecho && !V.golpes) { const l = LUGARES.find(x => x.id === e.lugar); if (l && l !== o) L.push({ p: hitoDe(l), nombre: 'Entrega', c: '#58d8c6', lejos: 5200 }); } for (const s of SUELTOS) if (s.id === 'rescate' && !v[clave(s)] && hallazgos[s.id]) L.push({ p: hallazgos[s.id].position, nombre: 'Bengala', c: '#ff9a7a', fijo: true });
-  if (n.b.util.radar) for (const l of LUGARES) if (!v[l.id] && !l.base && l !== o && !V.marcas.has(l.id) && Math.abs(l.p[1] - n.p.y) < 1500) L.push({ p: hitoDe(l), nombre: '¿?', c: '#fff4e0', lejos: 3600 }); for (const id of P.S.bases[P.S.mundo] || []) { const l = LUGARES.find(x => x.id === id); if (l && V.t > 20 && l !== o) L.push({ p: hitoDe(l), nombre: l.nombre, c: '#9fd8e0', lejos: 2600, a: 0.8 }); } return L;
+  if (n.b.util.radar) for (const l of LUGARES) if (!v[l.id] && !l.base && l !== o && !V.marcas.has(l.id) && Math.abs(l.p[1] - n.p.y) < 1500) L.push({ p: hitoDe(l), nombre: '¿?', c: '#fff4e0', lejos: 3600 }); for (const id of P.S.bases[P.S.mundo] || []) { const l = LUGARES.find(x => x.id === id); if (l && V.t > 20 && l !== o) L.push({ p: hitoDe(l), nombre: l.nombre, c: '#9fd8e0', lejos: 2600, a: 0.8 }); } L.push(...marcasVida()); return L;
 }
 export const densAire = () => densidad(G.n.p.y);
 /** Qué se ve en el visor de la cámara y cómo de buena saldría la foto. */

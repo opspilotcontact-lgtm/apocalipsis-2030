@@ -111,6 +111,7 @@ function mallaIsla(i) {
 }
 
 // ═════ Colisiones ═════
+let pueblaVida = () => {}; export const usaVida = f => { pueblaVida = f; };
 export const solidos = [];
 const sEsf = (x, y, z, r, o) => { const s = { t: 0, x, y, z, r, R: r, ...o }; solidos.push(s); return s; };
 const sCil = (x, y0, z, y1, r) => solidos.push({ t: 1, x, y: (y0 + y1) / 2, z, h: (y1 - y0) / 2, r, R: Math.hypot(r, (y1 - y0) / 2) });
@@ -222,7 +223,7 @@ export async function crearMundo(raiz, def = null, avance = async () => {}) {
   await avance('Soplando nubes', 0.72);
   nubes(esc, nube, def); const cubierta = new T.Mesh(mallaCubierta(), materialCubierta()); cubierta.frustumCulled = false; if (tierra || def.cubierta) esc.add(cubierta);
   await avance('Soltando ballenas', 0.85);
-  fauna(esc, mat, matD, def); if (def && def.cinturon) cinturon(esc, mat, def); corrientes(esc); cieloAlto(esc, hielo, mat, def); vetas(esc, mat, hielo);
+  fauna(esc, mat, matD, def); pueblaVida(esc, mat, matD, def); if (def && def.cinturon) cinturon(esc, mat, def); corrientes(esc); cieloAlto(esc, hielo, mat, def); vetas(esc, mat, hielo);
   combustible(esc, mat); cajas(esc, mat);
 
   return { grupo: esc, libera() { raiz.remove(esc); esc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const k in cacheNube) delete cacheNube[k]; sol.shadow.map?.dispose(); tx.dispose(); },

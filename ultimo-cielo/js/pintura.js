@@ -131,6 +131,9 @@ export function gouache({ doble = false, hielo = 0, trazo = 1, color = '#ffffff'
 varying vec3 vW,vN,vO; ${CURVA}
 void main(){
   #include <color_vertex>
+  #ifdef USE_INSTANCING_COLOR
+  if(color.r>=1.9||color.b>=1.9) vColor=color; // las luces y la roca no se tiñen
+  #endif
   #include <beginnormal_vertex>
   #include <defaultnormal_vertex>
   #include <begin_vertex>

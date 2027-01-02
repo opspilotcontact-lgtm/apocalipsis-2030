@@ -33,11 +33,11 @@ export const pesoSentido = (y, vh) => 1 - Math.min(1, vh / FIS.vorb) ** 2 * (FIS
 /** mods: multiplicadores que dan las mejoras y reliquias (1 = de serie). */
 export function crearNave(build, mods = {}) {
   const b = Object.fromEntries(Object.entries(build).map(([r, id]) => [r, { ...PIEZAS[id] }])), k = q => mods[q] || 1;
-  b.motor.empuje *= k('empuje'); if (b.motor.vmax) b.motor.vmax *= Math.sqrt(k('empuje')); b.alas.sup *= k('sustento'); b.alas.giro *= k('giro'); b.deposito.litros = Math.round(b.deposito.litros * k('litros')); b.lanzadera.v0 *= Math.sqrt(k('lanzadera'));
+  b.motor.empuje *= k('empuje'); if (b.motor.vmax) b.motor.vmax *= Math.sqrt(k('empuje')); b.alas.sup *= k('sustento'); b.alas.giro *= k('giro'); b.deposito.litros = Math.round(b.deposito.litros * k('litros')); b.lanzadera.v0 *= Math.sqrt(k('lanzadera')); b.motor.gasto *= k('gasto'); b.alas.arrastre *= k('arrastre'); if (b.cabina.aireMax < 1e8) b.cabina.aireMax *= 1 + (k('casco') - 1) * 0.3;
   return {
     build, b, masa: pesoDe(build), p: new Vector3(), v: new Vector3(), q: new Quaternion(),
     litros: b.deposito.litros, turbo: 0.35, casco: 100, aire: 1, impulso: b.lanzadera.t || 0,
-    alfa: 0, emp: 0, mods, resist: k('casco'), kTurbo: k('turbo'), roll: 0, rollDir: 0, enTurbo: false, perdida: false, autoridad: 1,
+    alfa: 0, emp: 0, mods, resist: k('casco'), pulmon: 24 * k('casco') ** 1.5, kTurbo: k('turbo'), fTurbo: k('fturbo'), dTurbo: k('dturbo'), roll: 0, rollDir: 0, enTurbo: false, perdida: false, autoridad: 1,
   };
 }
 const f = new Vector3(), u = new Vector3(), r = new Vector3(), va = new Vector3(), L = new Vector3(), t1 = new Vector3(), eje = new Vector3(), dq = new Quaternion();
@@ -99,7 +99,7 @@ export function paso(n, ctl, dt, viento) {
     if (n.impulso <= 0) { n.masa -= b.lanzadera.peso; n.suelta = true; }
   }
   n.enTurbo = !!ctl.turbo && n.turbo > 0;
-  if (n.enTurbo) { n.turbo = Math.max(0, n.turbo - dt * 0.28); n.v.addScaledVector(f, 34 / Math.sqrt(m) * dt); }
+  if (n.enTurbo) { n.turbo = Math.max(0, n.turbo - dt * 0.28 / n.dTurbo); n.v.addScaledVector(f, 34 * n.fTurbo / Math.sqrt(m) * dt); }
 
   // — Resistencia y freno (en el vacío, el freno es un retropropulsor que gasta).
   if (s > 0.1) {
@@ -118,7 +118,7 @@ export function paso(n, ctl, dt, viento) {
   n.p.addScaledVector(n.v, dt);
 
   // — Aire para respirar
-  n.aire = (FIS.tierra ? y > b.cabina.aireMax : b.cabina.aireMax < 1e8) ? Math.max(0, n.aire - dt / 24) : Math.min(1, n.aire + dt / 4);
+  n.aire = (FIS.tierra ? y > b.cabina.aireMax : b.cabina.aireMax < 1e8) ? Math.max(0, n.aire - dt / n.pulmon) : Math.min(1, n.aire + dt / 4);
   return n;
 }
 

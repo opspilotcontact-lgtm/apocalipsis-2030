@@ -4,6 +4,8 @@ export const VOCES = {
   olmo: { nombre: 'Olmo', oficio: 'estación Cirro', c: '#7fd6e8' },
   vega: { nombre: 'Vega', oficio: 'piloto a la deriva', c: '#ff9a7a' },
   ines: { nombre: 'Inés', oficio: 'grabación', c: '#ffe3a6' },
+  condesa: { nombre: 'La Condesa', oficio: 'rival', c: '#ff9ad6' },
+  bazar: { nombre: 'El Bazar', oficio: 'compraventa', c: '#ffcf74' },
   eco: { nombre: '···—', oficio: 'sin identificar', c: '#c79bff' },
 };
 export const PROLOGO = [
